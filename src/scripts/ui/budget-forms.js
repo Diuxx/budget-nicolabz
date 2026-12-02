@@ -42,16 +42,16 @@ export function createBudgetForms({model,presentation,dialog,openForm}){
     if(!entry)throw new Error('Cette ligne est introuvable.');
     recordContext={kind,id:entry.id,period:period().date,initial:{
       plannedAmount:String(entry.plannedAmount),
-      realAmount:String(entry.realAmount??entry.plannedAmount),
+      realAmount:String(entry.realAmount??''),
       note:entry.note||'',
     }};
     openForm(`Pointer · ${entry.name}`,[
       {name:'plannedAmount',label:'Montant prévu (€)',type:'number',value:entry.plannedAmount},
-      {name:'realAmount',label:'Montant réel (€)',type:'number',value:entry.realAmount??entry.plannedAmount},
+      {name:'realAmount',label:'Montant réel (€) · vide si non renseigné',type:'number',value:entry.realAmount??'',required:false},
       {name:'note',label:'Note',type:'textarea',value:entry.note||'',required:false},
     ],values=>{
       recordBudgetEntry(period(),kind,entry.id,values);
-    },`Pour ${monYear()}. Confirmez le montant réel et ajoutez une note si nécessaire.`,'','record-form',btn('record-details','Détails','secondary'));
+    },`Pour ${monYear()}. Modifiez le prévu, le réel ou la note si nécessaire.`, `<div class="modal-copy">${btn('copy-planned-real','Reprendre le prévu dans le réel','secondary small')}</div>`,'record-form',btn('record-details','Détails','secondary'));
   }
   function openRecordDetails(){
     const p=period();

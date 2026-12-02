@@ -68,7 +68,9 @@ from recorded entries, not bank balances.
 Use the arrow on a subtotal row to collapse or expand its entries. Income,
 recorded expenses, and unrecorded expenses are controlled independently.
 The selection remains in effect while using the app, but resets on reload.
-Use the checkmark action **Pointer** to enter or update an actual amount. Its **Détails** button
+Use the checkmark action **Pointer** to update the planned amount, actual amount,
+or note. An empty actual amount leaves the entry unrecorded; use **Reprendre le
+prévu dans le réel** to copy the planned amount. Its **Détails** button
 opens the full entry editor without saving; changes made in the quick form are
 carried over. On mobile, select the row or its label to open the quick form.
 `?` marks an actual amount that has not been entered. The income table hides
