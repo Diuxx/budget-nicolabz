@@ -10,7 +10,10 @@
   backups are migrated and validated.
 - Google sign-in and optional automatic Drive synchronization use the Identity
   service. Versioned writes detect conflicts; local data remains available.
-- The web app manifest and brand icons enable PWA installation in standalone
-  mode; no service worker or offline caching is configured.
+- The manifest and versioned service worker enable standalone installation
+  and offline use. Eleventy bundles Web Awesome and its icons locally;
+  `scripts/build-offline.js` generates an allowlist of public release assets.
+  Identity and Drive responses are never cached. The Identity controller
+  pauses remote actions offline and verifies the session before resuming sync.
 - `npm test` runs Node.js tests; `npm run build` generates the static `dist/`
   site. See [USAGE.md](USAGE.md) for operational details.

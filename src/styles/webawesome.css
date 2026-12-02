@@ -91,3 +91,17 @@ wa-button.profile-trigger:focus-visible::part(base) { outline:2px solid var(--sa
 #saveIndicator[data-state="error"] .save-dot, #saveIndicator[data-state="attention"] .save-dot { background: #d9957a; }
 #profileAvatar[image] { --size: 34px; }
 #profileButton:focus-visible #profileAvatar { outline: 2px solid var(--sage); outline-offset: 3px; border-radius: 50%; }
+
+/* Visible independently of the connection indicator hidden on narrow screens. */
+.offline-banner {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.offline-banner[hidden] { display: none; }
+#saveIndicator[data-state="offline"] { color: var(--color-text-secondary); }
+#saveIndicator[data-state="offline"] .save-dot { background: #d9957a; }

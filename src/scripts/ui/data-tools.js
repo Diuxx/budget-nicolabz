@@ -10,7 +10,7 @@ export function createDataTools({model,connection,identityApi,resetDialog,import
     const confirmation = resetDialog.querySelector('#resetConfirmation');
     const button = resetDialog.querySelector('#confirmFullReset');
     cloud.checked=false;
-    cloud.disabled=!(connection.sessionState.authenticated&&connection.sessionState.driveConnected);
+    cloud.disabled=connection.online===false||!(connection.sessionState.authenticated&&connection.sessionState.driveConnected);
     confirmation.value='';
     button.disabled=true;
     resetDialog.open=true;
@@ -21,6 +21,9 @@ export function createDataTools({model,connection,identityApi,resetDialog,import
     if (confirmation.value.trim()!=='EFFACER') { showToast('Saisissez EFFACER pour confirmer.',true); return; }
     if (connection.busy) return;
     const resetDrive = cloud.checked;
+    if(resetDrive&&connection.online===false) {
+      showToast('Hors connexion. La réinitialisation Drive nécessite Internet.',true);return;
+    }
     if(resetDrive && !(connection.sessionState.authenticated&&connection.sessionState.driveConnected)) {
       showToast('Connectez Google Drive avant de réinitialiser la sauvegarde distante.',true);return;
     }

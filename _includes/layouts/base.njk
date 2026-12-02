@@ -15,14 +15,17 @@
   <link rel="stylesheet" href="./nicolabz/styles/typography.css">
   <link rel="stylesheet" href="./nicolabz/styles/components.css">
   <link rel="stylesheet" href="./nicolabz/styles/tables.css">
-  {# Web Awesome 3.14, Web Components chargés à la demande ; pas de bundler frontend. #}
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.14.0/dist-cdn/styles/themes/default.css">
-  <script type="module" src="https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.14.0/dist-cdn/webawesome.loader.js"></script>
+  {# Web Awesome and its icons are bundled locally for offline operation. #}
+  <link rel="stylesheet" href="./vendor/webawesome.css">
+  <script type="module" src="./vendor/webawesome.js"></script>
   <link rel="stylesheet" href="./styles/main.css">
   <link rel="stylesheet" href="./styles/webawesome.css">
   <link rel="stylesheet" href="./styles/compact.css">
   <link rel="stylesheet" href="./styles/period-budget.css">
   <script type="module" src="./scripts/ui/app.js"></script>
+  {% if eleventy.env.runMode == "build" %}
+  <script type="module" src="./scripts/pwa/register.js"></script>
+  {% endif %}
 </head>
 <body>
   <div class="page-shell">
@@ -31,6 +34,7 @@
     </div>
     <div class="app-shell">
       {% include "components/header.njk" %}
+      <p class="offline-banner" id="offlineBanner" role="status" hidden>Hors connexion · vos modifications restent sur cet appareil.</p>
       <main class="main" id="app" tabindex="-1" aria-live="off">{{ content | safe }}</main>
       {% include "components/footer.njk" %}
     </div>

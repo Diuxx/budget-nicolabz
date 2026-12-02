@@ -40,6 +40,7 @@ export class IdentityApi {
       response = await this.fetchFunction(new URL(path, this.baseUrl), {
         credentials: 'include',
         cache: 'no-store',
+        signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(20_000) : undefined,
         ...options,
         headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
       });

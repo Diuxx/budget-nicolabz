@@ -14,7 +14,7 @@ import { bindApplicationEvents } from './application-events.js';
 import { updateNotifications } from './alerts.js';
 
 const model = {data:undefined,currentView:'budget',selectedPeriod:currentPeriodKey(),fundingFilter:'all',loadError:null};
-const connection = {busy:false,locallyModified:false,sessionState:{authenticated:false,user:null,driveConnected:false}};
+const connection = {online:navigator.onLine,busy:false,locallyModified:false,sessionState:{authenticated:false,user:null,driveConnected:false}};
 const dialog = document.querySelector('#modal');
 const resetDialog = document.querySelector('#resetDialog');
 const importInput = document.querySelector('#importInput');

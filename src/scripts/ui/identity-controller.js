@@ -13,8 +13,23 @@ export function createIdentityController({model,connection,identityApi,syncChoic
   let pendingSync=false;
   let syncFailed=false;
   let syncCancelled=false;
+  let resumeAfterOffline=false;
+  const isOffline=()=>connection.online===false;
+
+  function requireNetwork(automatic=false) {
+    if(!isOffline())return true;
+    if(!automatic)showToast('Hors connexion. Cette action nécessite Internet.',true);
+    return false;
+  }
+
+  function updateOfflineBanner() {
+    const banner=document.querySelector('#offlineBanner');
+    if(banner)banner.hidden=!isOffline();
+  }
   function updateDriveStatus() {
     const {authenticated,driveConnected}=connection.sessionState;
+    const offline=isOffline();
+    updateOfflineBanner();
     const driveReconnectRequired=authenticated&&driveReconnectUserId===connection.sessionState.user?.id;
     document.querySelectorAll('.drive-panel details').forEach(details=>{details.hidden=!(authenticated&&driveConnected);});
     const visible={
@@ -27,14 +42,15 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     };
     document.querySelectorAll('.drive-panel [data-action]').forEach(button=>{
       button.hidden=!visible[button.dataset.action];
-      button.disabled=identityChecking||connection.busy||(Boolean(identityError)&&button.dataset.action!=='drive-sync');
+      button.disabled=offline||identityChecking||connection.busy||(Boolean(identityError)&&button.dataset.action!=='drive-sync');
       if(button.dataset.action==='auth-drive')button.textContent=driveConnected||driveReconnectRequired?'Réautoriser Google Drive':'Autoriser Google Drive';
       if(button.dataset.action==='drive-sync')button.textContent='Réessayer la synchronisation';
     });
     const indicator=document.querySelector('#driveStatus');
     if (indicator) {
-      indicator.classList.toggle('connected',driveConnected&&!syncFailed&&!identityError);
-      indicator.textContent=identityError ? `Service indisponible : ${identityError}`
+      indicator.classList.toggle('connected',!offline&&driveConnected&&!syncFailed&&!identityError);
+      indicator.textContent=offline ? 'Hors connexion · budget enregistré localement'
+        : identityError ? `Service indisponible : ${identityError}`
         : !connection.sessionState.authenticated ? 'Compte Google non connecté'
         : driveReconnectRequired ? 'Compte connecté · réautorisation Drive requise'
         : !connection.sessionState.driveConnected ? 'Compte connecté · autorisation Drive requise'
@@ -52,6 +68,7 @@ export function createIdentityController({model,connection,identityApi,syncChoic
   function updateProfile() {
     renderIdentityProfile(document, {
       session: connection.sessionState,
+      offline:isOffline(),
       checking: identityChecking,
       error: identityError,
       locallyModified:connection.locallyModified,
@@ -62,6 +79,10 @@ export function createIdentityController({model,connection,identityApi,syncChoic
   }
 
   function refreshSession() {
+    if(isOffline()) {
+      updateDriveStatus();
+      return Promise.resolve(connection.sessionState);
+    }
     // Une seule requête simultanée, même si l'onglet reprend le focus au retour OAuth.
     if (sessionRefreshPromise) return sessionRefreshPromise;
     identityChecking=true;
@@ -70,6 +91,7 @@ export function createIdentityController({model,connection,identityApi,syncChoic
       try {
         const previous=connection.sessionState;
         const session=parseIdentitySession(await identityApi.getSession());
+        if(isOffline())return connection.sessionState;
         if(session.authenticated&&previous.authenticated&&session.user.id===previous.user?.id&&previous.driveConnected&&!session.driveConnected) {
           driveReconnectUserId=session.user.id;
           showToast('Accès Drive perdu. Réautorisez Google Drive dans Paramètres.',true);
@@ -78,12 +100,16 @@ export function createIdentityController({model,connection,identityApi,syncChoic
         else driveReconnectUserId=null;
         connection.sessionState=session;
         identityError=null;
-        if(tracking&&session.authenticated&&session.driveConnected&&
-          (!previous.authenticated||!previous.driveConnected||previous.user?.id!==session.user.id||syncFailed&&!syncCancelled&&!connection.busy))scheduleAutomaticSync();
+        const shouldResume = pendingSync || (resumeAfterOffline && !syncCancelled)
+          || !previous.authenticated || !previous.driveConnected
+          || previous.user?.id!==session.user?.id
+          || (syncFailed && !syncCancelled && !connection.busy);
+        resumeAfterOffline=false;
+        if(tracking&&session.authenticated&&session.driveConnected&&shouldResume)scheduleAutomaticSync();
       } catch(error) {
         // Une indisponibilité de l’API ne prouve pas que Google a déconnecté l'utilisateur.
         identityError=error.message;
-        console.error('[Pécule] Échec de vérification de session Nicolabz Identity :', error);
+        if(!isOffline())console.error('[Pécule] Échec de vérification de session Nicolabz Identity :', error);
       } finally {
         identityChecking=false;
         sessionRefreshPromise=null;
@@ -110,12 +136,14 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     url.searchParams.delete('auth');
     return url.href;
   }
-  function startLogin() {location.assign(identityApi.loginUrl(returnUrl()));}
+  function startLogin() {if(requireNetwork())location.assign(identityApi.loginUrl(returnUrl()));}
   function startDriveConsent() {
+    if(!requireNetwork())return;
     if (!connection.sessionState.authenticated) {startLogin();return;}
     location.assign(identityApi.driveConsentUrl(returnUrl()));
   }
   async function logout() {
+    if(!requireNetwork())return;
     if(connection.busy) {showToast('Attendez la fin de la synchronisation.',true);return;}
     try {
       await identityApi.logout();
@@ -130,6 +158,7 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     } catch(error) {showToast(`Déconnexion : ${error.message}`,true);}
   }
   async function disconnectDrive() {
+    if(!requireNetwork())return;
     if(connection.busy) {showToast('Attendez la fin de la synchronisation.',true);return;}
     if (!await confirmAction('Dissocier l’autorisation Drive ? Les fichiers Drive ne seront pas supprimés.')) return;
     try {
@@ -163,18 +192,19 @@ export function createIdentityController({model,connection,identityApi,syncChoic
   }
   function scheduleAutomaticSync() {
     pendingSync=true;
-    if(syncScheduled||connection.busy)return;
+    if(isOffline()||syncScheduled||connection.busy)return;
     syncScheduled=true;
     setTimeout(()=>{
       syncScheduled=false;
-      if(connection.busy)return;
-      if(!pendingSync)return;
-      pendingSync=false;
+      if(isOffline()||connection.busy||identityChecking||!pendingSync)return;
+      // Preserve the pending local edit until a verified Drive session is available.
       if(model.loadError||identityError||!connection.sessionState.authenticated||!connection.sessionState.driveConnected)return;
+      pendingSync=false;
       void driveAction('auto',true);
     },0);
   }
   async function driveAction(mode,automatic=false) {
+    if(!requireNetwork(automatic))return;
     if (connection.busy) return;
     if (model.loadError) {if(!automatic)showToast('Importez une sauvegarde valide avant de synchroniser.',true);return;}
     if (!connection.sessionState.authenticated) {startLogin();return;}
@@ -188,6 +218,7 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     let expectedLocal;
     let expectedModel;
     const assertCurrent=()=>{
+      if(isOffline())throw new Error('Connexion interrompue.');
       if(!connection.sessionState.authenticated||connection.sessionState.user?.id!==userId||!connection.sessionState.driveConnected||
         localStorage.getItem('pecule:budget:v1')!==expectedLocal||JSON.stringify(model.data)!==expectedModel) {
         throw new Error('La session ou le budget local a changé. Rechargez la page avant de synchroniser.');
@@ -197,6 +228,7 @@ export function createIdentityController({model,connection,identityApi,syncChoic
       expectedLocal=localStorage.getItem('pecule:budget:v1');
       expectedModel=JSON.stringify(model.data);
       const currentSession=parseIdentitySession(await identityApi.getSession());
+      if(isOffline())throw new Error('Connexion interrompue.');
       if(currentSession.authenticated&&currentSession.user.id===userId&&!currentSession.driveConnected) {
         connection.sessionState=currentSession;
         throw Object.assign(new Error('Autorisation Google Drive indisponible.'),{code:'DRIVE_NOT_CONNECTED'});
@@ -236,7 +268,8 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     } catch(error) {
       syncFailed=true;
       connection.locallyModified=true;
-      if(error.code==='SYNC_CONFLICT')showToast('Conflit : Drive a changé pendant l’enregistrement. Relancez la synchronisation pour choisir la version.',true);
+      if(isOffline())showToast('Connexion interrompue · budget local conservé.',true);
+      else if(error.code==='SYNC_CONFLICT')showToast('Conflit : Drive a changé pendant l’enregistrement. Relancez la synchronisation pour choisir la version.',true);
       else if(error.code==='DRIVE_RECONNECT_REQUIRED'||error.code==='DRIVE_NOT_CONNECTED'||error.code==='DRIVE_ACCESS_DENIED') {
         if(connection.sessionState.user?.id===userId) {
           driveReconnectUserId=userId;
@@ -250,9 +283,29 @@ export function createIdentityController({model,connection,identityApi,syncChoic
 
 
 
+  function handleOffline() {
+    connection.online=false;
+    resumeAfterOffline=true;
+    updateDriveStatus();
+  }
+
+  async function handleOnline() {
+    connection.online=true;
+    identityChecking=true;
+    updateDriveStatus();
+    // An in-flight check may have failed just before the network returned.
+    const outstanding=sessionRefreshPromise;
+    if(outstanding)await outstanding;
+    if(!isOffline())await refreshSession();
+  }
+
   function startSessionTracking(){
+    if(tracking)return;
     tracking=true;
-    const authResult=consumeAuthResult();void refreshSession().then(session=>{if(authResult==='connected'&&!session.authenticated&&!identityError)showToast('Connexion Google à vérifier.',true);});
+    connection.online=navigator.onLine;
+    window.addEventListener('offline',handleOffline);
+    window.addEventListener('online',()=>{void handleOnline();});
+    const authResult=consumeAuthResult();void refreshSession().then(session=>{if(!isOffline()&&authResult==='connected'&&!session.authenticated&&!identityError)showToast('Connexion Google à vérifier.',true);});
     window.addEventListener('pageshow',event=>{if(event.persisted)void refreshSession();});window.addEventListener('focus',()=>{void refreshSession();});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshSession();});
     document.querySelector('#profileMenu')?.addEventListener('wa-show',()=>{void refreshSession();});
