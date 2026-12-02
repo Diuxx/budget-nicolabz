@@ -24,6 +24,30 @@ Notifications and confirmation prompts float at the top left of the screen.
 Success messages are green, errors are red, and confirmations are amber.
 Browsers supporting the Popover API also display them above open dialogs.
 
+## Install Pécule as a web app
+
+Open the deployed Pécule URL over HTTPS in a supported browser. In Chrome on
+Android, open the browser menu and select **Install app** or **Add to Home
+screen**. On iOS, use Safari's share menu and **Add to Home Screen**. On
+supported desktop browsers, use the install option in the address bar or menu.
+The exact wording depends on the platform and browser.
+
+Pécule opens in a standalone window with its own icon. Installation does
+not require an app store. The existing browser storage and optional Google
+Drive synchronization mechanisms are unchanged; storage sharing between the
+installed app and browser tabs depends on the platform and browser profile.
+Keep a JSON backup or use Drive when switching between app instances.
+
+The manifest is served at `manifest.json`, using the existing static JSON
+content type. It references PNG icons in `assets/brand/` derived from
+`pecule.svg`, including a padded maskable icon for Android launchers.
+Eleventy copies these files during the build. Local development on
+`http://localhost:8081` also provides a secure context for installation tests.
+
+This version does not register a service worker, cache application responses,
+or guarantee offline operation. Opening or reloading the application and
+synchronizing with Google Drive may require an internet connection.
+
 ## Budgeting
 
 Each month has independent income and expense entries with planned and actual

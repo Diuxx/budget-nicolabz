@@ -10,5 +10,7 @@
   backups are migrated and validated.
 - Google sign-in and optional automatic Drive synchronization use the Identity
   service. Versioned writes detect conflicts; local data remains available.
+- The web app manifest and brand icons enable PWA installation in standalone
+  mode; no service worker or offline caching is configured.
 - `npm test` runs Node.js tests; `npm run build` generates the static `dist/`
   site. See [USAGE.md](USAGE.md) for operational details.

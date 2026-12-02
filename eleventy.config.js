@@ -3,6 +3,7 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ 'src/styles': 'styles' });
   eleventyConfig.addPassthroughCopy({ 'src/scripts': 'scripts' });
   eleventyConfig.addPassthroughCopy({ 'src/assets': 'assets' });
+  eleventyConfig.addPassthroughCopy({ 'src/manifest.json': 'manifest.json' });
   eleventyConfig.addPassthroughCopy({ 'src/nicolabz-design-system': 'nicolabz' });
   eleventyConfig.ignores.add('scripts/**');
   eleventyConfig.ignores.add('docs/**');
