@@ -10,6 +10,7 @@ income, expenses, savings, and projects. It runs locally in your browser.
 - Import and export JSON backups or export a spreadsheet.
 - Optionally synchronize your budget with Google Drive.
 - Install Pécule as a web app on supported phones and computers.
+- Use your budget offline after the first successful online load.
 
 ## Quick start
 

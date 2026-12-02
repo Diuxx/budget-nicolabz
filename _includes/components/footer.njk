@@ -1,4 +1,4 @@
 <footer class="footer">
   <span>{{ site.name }} / {{ site.tagline }}</span>
-  <span>Données locales · Google Drive facultatif · <button type="button" class="footer-link" data-action="export">Exporter une sauvegarde</button></span>
+  <span>Données locales · Google Drive facultatif · {% if eleventy.env.runMode == "build" %}<span id="offlineAvailability" role="status">Préparation hors connexion…</span> · {% endif %} <button type="button" class="footer-link" data-action="export">Exporter une sauvegarde</button></span>
 </footer>

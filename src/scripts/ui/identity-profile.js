@@ -26,7 +26,7 @@ function allowedPicture(url) {
  * Les attributs sont utilisés plutôt que les propriétés JS : si le Web Component
  * n'est pas encore défini au moment du retour OAuth, sa mise à niveau reste sûre.
  */
-export function renderIdentityProfile(root, { session, checking = false, error = null, locallyModified = false, syncing = false, driveReconnectRequired = false, syncFailed = false }) {
+export function renderIdentityProfile(root, { session, checking = false, offline = false, error = null, locallyModified = false, syncing = false, driveReconnectRequired = false, syncFailed = false }) {
   const user = session.authenticated && session.user ? session.user : null;
   const authenticated = Boolean(user);
   const driveConnected = authenticated && session.driveConnected === true;
@@ -35,14 +35,14 @@ export function renderIdentityProfile(root, { session, checking = false, error =
     const name = user?.name || user?.email || '';
     avatar.setAttribute('initials', initialLetters(name));
     avatar.setAttribute('label', authenticated ? `Compte Google de ${name}` : 'Compte Google non connecté');
-    const picture = allowedPicture(user?.picture);
+    const picture = offline ? null : allowedPicture(user?.picture);
     if (picture) avatar.setAttribute('image', picture);
     else avatar.removeAttribute('image');
   }
 
-  const state = syncing ? 'syncing' : checking && !authenticated ? 'loading' : error ? 'error'
+  const state = offline ? 'offline' : syncing ? 'syncing' : checking && !authenticated ? 'loading' : error ? 'error'
     : authenticated && (!driveConnected || syncFailed) ? 'attention' : authenticated ? 'connected' : 'local';
-  const headline = state === 'syncing' ? 'Sauvegarde en cours…'
+  const headline = offline ? 'Hors connexion' : state === 'syncing' ? 'Sauvegarde en cours…'
     : state === 'loading' ? 'Vérification…'
     : state === 'error' ? 'Service indisponible'
     : !authenticated ? 'Mode local'
@@ -53,7 +53,7 @@ export function renderIdentityProfile(root, { session, checking = false, error =
   const indicator = root.querySelector('#saveIndicator');
   if (indicator) {
     indicator.dataset.state = state;
-    indicator.title = state === 'syncing' ? headline
+    indicator.title = offline ? 'Hors connexion · budget enregistré localement' : state === 'syncing' ? headline
       : state === 'error' ? `Connexion au service impossible : ${error}`
       : driveReconnectRequired ? 'Drive à réautoriser dans Paramètres · Sauvegarde locale active'
       : authenticated && !driveConnected ? 'Drive à autoriser dans Paramètres · Sauvegarde locale active'
@@ -63,17 +63,17 @@ export function renderIdentityProfile(root, { session, checking = false, error =
       : 'Budget enregistré localement dans ce navigateur';
   }
   setText(root, '#connection-status', headline);
-  setText(root, '#profileName', user?.name || (checking ? 'Vérification de la session…' : error ? 'Service indisponible' : 'Non connecté'));
-  setText(root, '#profileEmail', user?.email || (error ? error : 'Connexion via Nicolabz Identity'));
-  setText(root, '#profileDriveState', driveReconnectRequired ? 'Drive à réautoriser dans Paramètres'
+  setText(root, '#profileName', user?.name || (offline ? 'Mode hors connexion' : checking ? 'Vérification de la session…' : error ? 'Service indisponible' : 'Non connecté'));
+  setText(root, '#profileEmail', user?.email || (offline ? 'Session à vérifier au retour du réseau' : error ? error : 'Connexion via Nicolabz Identity'));
+  setText(root, '#profileDriveState', offline ? 'Données locales · synchronisation suspendue' : driveReconnectRequired ? 'Drive à réautoriser dans Paramètres'
     : authenticated && !driveConnected ? 'Drive à autoriser dans Paramètres'
     : syncFailed ? 'Synchronisation à reprendre dans Paramètres'
     : driveConnected ? (locallyModified ? 'Drive autorisé · modifications locales à envoyer' : 'Drive autorisé · synchronisation automatique')
     : 'Drive non connecté');
 
-  showItem(root, '#profileLogin', !authenticated && !checking);
-  showItem(root, '#profileLogoutDivider', authenticated);
-  showItem(root, '#profileLogout', authenticated);
+  showItem(root, '#profileLogin', !offline && !authenticated && !checking);
+  showItem(root, '#profileLogoutDivider', !offline && authenticated);
+  showItem(root, '#profileLogout', !offline && authenticated);
 }
 
 /** Empêche qu'un résultat de session incomplet soit affiché comme une connexion valide. */

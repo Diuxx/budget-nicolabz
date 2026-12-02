@@ -16,9 +16,10 @@ npm test
 npm run build
 ```
 
-Tests cover data import and use Node.js's test runner. The build generates the
-static site in `dist/`. Both commands regenerate the public JSON schema and
-import template in `src/assets/schemas/` from the budget model.
+Tests cover budget imports, data editing, offline caching and synchronization,
+using Node.js's test runner. The build generates the static site in `dist/`.
+Both commands regenerate the public JSON schema and import template in
+`src/assets/schemas/` from the budget model.
 
 Notifications and confirmation prompts float at the top left of the screen.
 Success messages are green, errors are red, and confirmations are amber.
@@ -44,9 +45,60 @@ content type. It references PNG icons in `assets/brand/` derived from
 Eleventy copies these files during the build. Local development on
 `http://localhost:8081` also provides a secure context for installation tests.
 
-This version does not register a service worker, cache application responses,
-or guarantee offline operation. Opening or reloading the application and
-synchronizing with Google Drive may require an internet connection.
+## Offline use
+
+Open the production build online at least once. Wait for **Disponible hors
+connexion** in the footer before disconnecting. A service worker prepares a
+versioned cache of public HTML, JavaScript, styles, icons, and export assets.
+You can then reload Pécule, navigate, edit your budget, and export backups
+without an internet connection. If preparation fails, reconnect and reload.
+Clearing site data, private browsing, and browser storage eviction may remove
+the cache or local budget; keep regular external JSON backups.
+
+While offline, a banner confirms that edits are saved in this browser.
+Google authentication and remote actions are unavailable. Once the browser
+reports connectivity again, Pécule verifies the current session, then compares
+the local budget and the latest Drive version. Offline edits are uploaded when
+only the local budget changed. If both copies changed, choose which one to
+keep; cancellation preserves both. If the Google session has expired, sign in
+or reauthorize Drive. A network connection does not guarantee that the
+Identity server is reachable: use the existing retry action if necessary.
+
+Synchronization runs while the application is open, including after an
+offline reload. No background sync is promised while it is closed. Budget
+data, authentication responses and Drive documents are never stored in the
+service worker cache. The existing per-browser localStorage budget and
+synchronization anchors are unchanged. Avoid simultaneous editing in several
+tabs of the same browser.
+
+### Offline development and updates
+
+`npm run dev` does not register a service worker, so development changes
+are not masked by the offline cache. To test offline behavior locally with
+Python 3, run:
+
+```bash
+npm run build
+python -m http.server 8082 --bind 127.0.0.1 --directory dist
+```
+
+Open `http://localhost:8082`, wait for the offline-ready status, then use
+the browser's DevTools network offline option, reload, and edit a budget.
+For Drive testing, register that exact origin with the Identity service.
+Use a separate port from the development server.
+
+Eleventy bundles only the Web Awesome components used by Pécule, plus the
+existing Font Awesome icons, from pinned npm dependencies. When adding a
+new Web Awesome component or icon, update `scripts/webawesome-entry.js`
+or `scripts/build-webawesome.js` respectively. The application remains
+native JavaScript; only the UI vendor assets are bundled with esbuild.
+
+The build generates `dist/sw.js` from `src/pwa/sw.js` with a hash of the
+actual public release files. An update installs completely before it can
+activate; close all open Pécule windows/tabs and reopen online to use a
+newly prepared release. Older Pécule caches for the same scope are removed
+only after successful activation. The worker does not intercept unrelated
+URLs or cache remote requests.
 
 ## Budgeting
 
