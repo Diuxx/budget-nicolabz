@@ -217,10 +217,6 @@ wa-dialog.reset-dialog .reset-hint { font-size: 12px; margin: 0 0 14px; }
 
 .modal-form.record-form .form-fields > :first-child { grid-column: auto; }
 .record-form .modal-footer [data-action="record-details"] { margin-right: auto; }
-.top-nav { background: var(--color-surface); border-color: var(--color-border); }
-.top-nav wa-button.nav-link.active::part(base),
-.top-nav wa-button.nav-link.active::part(button) { background: var(--color-button); color: var(--color-button-text); }
-.top-nav wa-button.nav-link:not(.active):hover::part(button) { background: var(--color-surface-muted); }
 wa-button.btn,
 wa-button.btn:hover { background: transparent; border: 0; padding: 0; }
 wa-button.btn.primary::part(base),
