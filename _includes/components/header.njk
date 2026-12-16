@@ -1,40 +1,52 @@
-<header class="topbar">
-  <a class="brand" href="#dashboard" aria-label="Pécule, accueil">
-    <img class="brand-mark" src="./assets/brand/pecule.svg" width="34" height="34" alt="" aria-hidden="true">
-    <span class="brand-word">{{ site.name }}</span>
+{% macro icon(name) -%}
+  <svg class="nz-icon" aria-hidden="true"><use href="./nicolabz/icons/icons.svg#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro link(view, symbol, label) %}
+  <a class="nz-nav-link" href="#{{ view }}" data-view="{{ view }}">{{ icon(symbol) }}{{ label }}</a>
+{% endmacro %}
+
+<header class="nz-header">
+  <a class="nz-brand" href="#dashboard" aria-label="Pécule, accueil">
+    <img class="nz-brand-mark" src="./assets/brand/pecule.svg" width="34" height="34" alt="">
+    {{ site.name }}
   </a>
-  <nav class="top-nav" aria-label="Navigation principale">
-    <wa-button type="button" appearance="plain" size="s" class="nav-link active" data-view="dashboard">Tableau de bord</wa-button>
-    <wa-button type="button" appearance="plain" size="s" class="nav-link" data-view="budget">Budget</wa-button>
-    <wa-button type="button" appearance="plain" size="s" class="nav-link" data-view="analytics">Analyses</wa-button>
-    <wa-button type="button" appearance="plain" size="s" class="nav-link" data-view="transactions">Journal</wa-button>
-    <wa-button type="button" appearance="plain" size="s" class="nav-link" data-view="projects">Projets</wa-button>
-    <wa-button type="button" appearance="plain" size="s" class="nav-link" data-view="accounts">Comptes</wa-button>
-    <wa-button type="button" appearance="plain" size="s" class="nav-link" data-view="settings">Paramètres</wa-button>
+  <nav class="nz-top-nav" aria-label="Navigation principale">
+    {{ link('dashboard', 'house', 'Accueil') }}
+    {{ link('budget', 'wallet', 'Budget') }}
+    {{ link('analytics', 'chart-pie', 'Analyses') }}
+    {{ link('transactions', 'receipt', 'Journal') }}
+    {{ link('projects', 'folder', 'Projets') }}
+    {{ link('accounts', 'building-2', 'Comptes') }}
   </nav>
-  <div class="header-actions">
-    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Activer le thème sombre" aria-pressed="false">
-      <span data-theme-icon aria-hidden="true">☾</span>
+  <div class="nz-header-actions">
+    <span id="saveIndicator" class="save-state" title="État du compte et de la sauvegarde">
+      <span class="save-dot" aria-hidden="true"></span>
+      <span id="connection-status" role="status" aria-live="polite">Vérification…</span>
+    </span>
+    <button class="nz-button nz-button-secondary nz-theme-toggle" type="button" data-theme-toggle
+            data-theme-light-label="Mode clair" data-theme-dark-label="Mode sombre" aria-label="Mode sombre">
+      <span data-theme-moon>{{ icon('moon') }}</span>
+      <span data-theme-sun hidden>{{ icon('sun') }}</span>
       <span data-theme-label>Mode sombre</span>
     </button>
-    <span id="saveIndicator" class="save-state" title="État du compte et de la sauvegarde"><span class="save-dot" aria-hidden="true"></span><span id="connection-status" role="status" aria-live="polite">Vérification…</span></span>
-    <wa-dropdown id="profileMenu" placement="bottom-end" distance="8">
-      <wa-button slot="trigger" id="profileButton" type="button" appearance="plain" class="profile-trigger" aria-label="Menu utilisateur et sauvegardes" title="Menu utilisateur">
-        <wa-avatar id="profileAvatar" shape="circle" initials="?" label="Connexion en cours"></wa-avatar>
-      </wa-button>
-      <div class="profile-menu-heading">
-        <strong id="profileName">Vérification de la session…</strong>
-        <small id="profileEmail">Connexion via Nicolabz Identity</small>
-        <span id="profileDriveState">Connexion en cours</span>
+    <details class="nz-dropdown nz-profile-menu" id="profileMenu">
+      <summary class="nz-profile-trigger" id="profileButton" aria-label="Menu utilisateur">
+        <wa-avatar id="profileAvatar" shape="circle" hidden label="Connexion en cours"></wa-avatar>
+        {{ icon('user') }}
+      </summary>
+      <div class="nz-dropdown-panel">
+        <div class="nz-profile-heading">
+          <strong id="profileName">Vérification de la session…</strong>
+          <small id="profileEmail">Connexion via Nicolabz Identity</small>
+          <small id="profileDriveState">Connexion en cours</small>
+        </div>
+        <hr>
+        <a href="#settings" data-view="settings">{{ icon('settings') }}Paramètres</a>
+        <button type="button" id="profileLogin" data-action="auth-login" hidden>{{ icon('user') }}Connexion Google</button>
+        <hr id="profileLogoutDivider" hidden>
+        <button type="button" id="profileLogout" data-action="auth-logout" hidden>{{ icon('user') }}Se déconnecter</button>
       </div>
-      <wa-divider></wa-divider>
-      <wa-dropdown-item id="profileImport" value="import"><wa-icon name="file-arrow-up" slot="icon"></wa-icon>Importer un fichier JSON</wa-dropdown-item>
-      <wa-dropdown-item id="profileExport" value="export"><wa-icon name="file-arrow-down" slot="icon"></wa-icon>Exporter une sauvegarde</wa-dropdown-item>
-      <wa-dropdown-item id="profileExportExcel" value="export-excel"><wa-icon name="file-arrow-down" slot="icon"></wa-icon>Exporter un fichier Excel</wa-dropdown-item>
-      <wa-divider></wa-divider>
-      <wa-dropdown-item id="profileLogin" value="auth-login"><wa-icon name="right-to-bracket" slot="icon"></wa-icon>Connexion Google</wa-dropdown-item>
-      <wa-divider id="profileLogoutDivider" hidden></wa-divider>
-      <wa-dropdown-item id="profileLogout" value="auth-logout" hidden><wa-icon name="right-from-bracket" slot="icon"></wa-icon>Se déconnecter</wa-dropdown-item>
-    </wa-dropdown>
+    </details>
   </div>
 </header>

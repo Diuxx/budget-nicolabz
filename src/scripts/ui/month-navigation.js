@@ -4,7 +4,7 @@ import { icon } from './components.js';
 
 function arrow(action, label, disabled) {
   const direction = action.startsWith('prev') ? 'left' : 'chevron';
-  return `<button type="button" data-nav="${action}" aria-label="${label}" ${disabled ? 'disabled' : ''}>${icon(direction, 20)}</button>`;
+  return `<button type="button" data-nav="${action}" aria-label="${label}" ${disabled ? 'disabled' : ''}>${icon(direction, 18)}</button>`;
 }
 
 export function monthNavigation(period, canCarry = false) {
@@ -20,8 +20,8 @@ export function monthNavigation(period, canCarry = false) {
     </div>
     <div id="periodChoices" hidden></div>
     <div class="month-nav-actions">
-      <button type="button" data-nav="today" title="Revenir au mois en cours" ${current ? 'disabled' : ''}>${icon(current ? 'calendar' : 'refresh',16)} Mois en cours</button>
-      ${canCarry && !last ? `<button type="button" data-action="carry-budget" title="Reporter le budget sur le mois suivant">${icon('forward',16)} Reporter le budget</button>` : ''}
+      <button type="button" data-nav="today" title="Revenir au mois en cours" ${current ? 'disabled' : ''}>${icon(current ? 'calendar' : 'refresh',14)} Mois en cours</button>
+      ${canCarry && !last ? `<button type="button" data-action="carry-budget" title="Reporter le budget sur le mois suivant">${icon('forward',14)} Reporter le budget</button>` : ''}
     </div>
   </div>`;
 }

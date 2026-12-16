@@ -255,7 +255,9 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     const authResult=consumeAuthResult();void refreshSession().then(session=>{if(authResult==='connected'&&!session.authenticated&&!identityError)showToast('Connexion Google à vérifier.',true);});
     window.addEventListener('pageshow',event=>{if(event.persisted)void refreshSession();});window.addEventListener('focus',()=>{void refreshSession();});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshSession();});
-    document.querySelector('#profileMenu')?.addEventListener('wa-show',()=>{void refreshSession();});
+    document.querySelector('#profileMenu')?.addEventListener('toggle',event=>{
+      if(event.currentTarget.open)void refreshSession();
+    });
   }
   return {updateDriveStatus,refreshSession,startLogin,startDriveConsent,logout,disconnectDrive,driveAction,startSessionTracking,scheduleAutomaticSync};
 }

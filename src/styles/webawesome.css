@@ -57,23 +57,11 @@ wa-select:focus-within::part(combobox) {
 }
 
 /* Identité Google : avatar et menu accessibles, à la densité du dashboard. */
-wa-dropdown#profileMenu { display:inline-flex; align-items:center; }
-wa-button.profile-trigger::part(base),wa-button.profile-trigger::part(button) {
-  width:36px; height:36px; padding:0; border:0; border-radius:50%;
-  background:transparent; display:grid; place-items:center;
-}
-wa-button.profile-trigger:focus-visible::part(base) { outline:2px solid var(--sage);outline-offset:2px; }
 #profileAvatar { --size:32px; --wa-color-neutral-fill-loud:#30473b; color:#f0f2ed; }
-.profile-menu-heading { display:flex;flex-direction:column;gap:3px;padding:11px 15px 8px;min-width:224px;max-width:285px; }
-.profile-menu-heading strong { font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis; }
-.profile-menu-heading small { font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis; }
-.profile-menu-heading span { color:var(--sage);font-size:10px;margin-top:3px; }
-#profileMenu wa-dropdown-item { font-size:12px; }
-#profileMenu wa-dropdown-item[hidden] { display:none!important; }
 
 /* Rendre la session immédiatement visible, même avant le chargement de Web Awesome. */
 #saveIndicator { transition: color .15s ease; }
-#saveIndicator[data-state="syncing"] { display: flex; color: var(--color-accent); }
+#saveIndicator[data-state="syncing"] { color: var(--color-accent); }
 #saveIndicator[data-state="syncing"] .save-dot {
   width: 12px; height: 12px; flex: none; background: transparent; box-shadow: none;
   border: 2px solid var(--color-border); border-top-color: currentColor;
@@ -87,7 +75,7 @@ wa-button.profile-trigger:focus-visible::part(base) { outline:2px solid var(--sa
 #saveIndicator[data-state="connected"] .save-dot { background: var(--sage); }
 #saveIndicator[data-state="loading"] { color: var(--muted); }
 #saveIndicator[data-state="loading"] .save-dot { background: #929c96; }
-#saveIndicator[data-state="error"], #saveIndicator[data-state="attention"] { color: #ffbfae; }
+#saveIndicator[data-state="error"], #saveIndicator[data-state="attention"] { color: var(--color-text-secondary); }
 #saveIndicator[data-state="error"] .save-dot, #saveIndicator[data-state="attention"] .save-dot { background: #d9957a; }
 #profileAvatar[image] { --size: 34px; }
 #profileButton:focus-visible #profileAvatar { outline: 2px solid var(--sage); outline-offset: 3px; border-radius: 50%; }

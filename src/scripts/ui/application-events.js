@@ -94,9 +94,15 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
       case 'auth-drive-disconnect':void disconnectDrive();break;
     }
   }
-    document.querySelector('#profileMenu')?.addEventListener('wa-select',event=>{try{if(event.detail?.item?.value)void act(event.detail.item.value,event.detail.item).catch(error=>showToast(error.message,true));}catch(error){showToast(error.message,true);}});
     document.addEventListener('click',event=>{try{
-      const viewButton=event.target.closest('[data-view]');if(viewButton){setView(viewButton.dataset.view);return;}
+      const link=event.target.closest('[data-view]');
+      if(link){
+        if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+        event.preventDefault();
+        setView(link.dataset.view);
+        document.querySelector('#app').focus({preventScroll:true});
+        return;
+      }
       const button=event.target.closest('[data-action]');if(button){void act(button.dataset.action,button).catch(error=>showToast(error.message,true));return;}
       if(event.target.closest('button, a, input, select, textarea, wa-button'))return;
       const row=event.target.closest('tr[data-budget-entry]');

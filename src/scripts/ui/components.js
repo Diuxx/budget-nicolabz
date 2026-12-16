@@ -43,8 +43,19 @@ export const btn=(action,label,kind='secondary',other='')=>{
   const modifier=variant==='text-btn'?' button-text':variant==='danger'?' button-danger':'';
   return `<button type="button" class="button button-${appearance} button-compact${modifier}" data-action="${action}" ${other}>${label}</button>`;
 };
-export const webIcon=(name,label='')=>`<wa-icon name="${name}" ${label?`label="${esc(label)}"`:'aria-hidden="true"'}></wa-icon>`;
-export const actionIcon=(action,iconName,aria,attrs='')=>`<wa-tooltip for="action-${action}-${esc(attrs.match(/data-id="([^"]+)"/)?.[1]||'global')}">${esc(aria)}</wa-tooltip><wa-button id="action-${action}-${esc(attrs.match(/data-id="([^"]+)"/)?.[1]||'global')}" type="button" size="xs" appearance="outlined" variant="neutral" class="mini-icon" data-action="${action}" aria-label="${esc(aria)}" title="${esc(aria)}" ${attrs}>${webIcon(({plus:'plus',left:'chevron-left',chevron:'chevron-right',edit:'pen',trash:'trash',close:'xmark'})[iconName]||iconName,aria)}</wa-button>`;
+const actionSymbols = {left:'chevron-left', chevron:'chevron-right', edit:'pencil', trash:'trash-2', close:'x'};
+
+export function actionIcon(action, iconName, aria, attrs=''){
+  const itemId = attrs.match(/data-id="([^"]+)"/)?.[1] || 'global';
+  const id = `action-${action}-${itemId}`;
+  const label = esc(aria);
+  const symbol = actionSymbols[iconName] || iconName;
+  return `<wa-tooltip for="${id}">${label}</wa-tooltip>
+    <wa-button id="${id}" type="button" size="xs" appearance="outlined" variant="neutral"
+               class="mini-icon" data-action="${action}" aria-label="${label}" title="${label}" ${attrs}>
+      <svg class="nz-icon nz-icon-sm" aria-hidden="true"><use href="./nicolabz/icons/icons.svg#${esc(symbol)}"></use></svg>
+    </wa-button>`;
+}
 export const empty=(title,text,actionHtml='')=>`<div class="empty-state">${icon('info',24)}<strong>${title}</strong><p>${text}</p>${actionHtml}</div>`;
 export const formatDate=date=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${date}T12:00:00`));
 export const optionHtml=(value,label,selected)=>`<wa-option value="${esc(value)}" ${String(value)===String(selected)?'selected':''}>${esc(label)}</wa-option>`;
