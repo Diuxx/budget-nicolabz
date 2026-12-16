@@ -1,0 +1,100 @@
+<wa-dialog id="modal" #dialog>
+  <form
+    class="modal-form"
+    [class.record-form]="record"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    ngNativeValidate
+  >
+    <p class="modal-description">{{ description }}</p>
+    <ng-template #controls let-list>
+      @for (f of list; track f) {
+        @switch (f.type) {
+          @case ('select') {
+            <wa-select
+              ngDefaultControl
+              class="form-control"
+              size="s"
+              [label]="f.label"
+              [attr.name]="f.name"
+              [id]="'f-' + f.name"
+              [required]="f.required !== false"
+              [formControlName]="f.name"
+            >
+              @for (option of f.options; track option.value) {
+                <wa-option [value]="option.value" [selected]="option.value === f.value">{{
+                  option.label
+                }}</wa-option>
+              }
+            </wa-select>
+          }
+          @case ('textarea') {
+            <wa-textarea
+              ngDefaultControl
+              class="form-control"
+              size="s"
+              [label]="f.label"
+              [attr.name]="f.name"
+              [id]="'f-' + f.name"
+              rows="2"
+              maxlength="1000"
+              [formControlName]="f.name"
+            />
+          }
+          @default {
+            <wa-input
+              ngDefaultControl
+              class="form-control"
+              size="s"
+              [label]="f.label"
+              [attr.name]="f.name"
+              [id]="'f-' + f.name"
+              [type]="f.type"
+              [required]="f.required !== false"
+              [attr.min]="f.type === 'number' ? (f.min ?? 0) : null"
+              [attr.step]="f.type === 'number' ? (f.step ?? 0.01) : null"
+              [attr.maxlength]="f.type === 'text' ? 160 : null"
+              [formControlName]="f.name"
+            />
+          }
+        }
+      }
+    </ng-template>
+    <div class="form-fields">
+      <ng-container *ngTemplateOutlet="controls; context: { $implicit: fields }" />
+    </div>
+    @if (additional.length) {
+      <details class="form-options">
+        <summary>Options supplémentaires</summary>
+        <div class="form-option-fields">
+          <ng-container *ngTemplateOutlet="controls; context: { $implicit: additional }" />
+        </div>
+      </details>
+    }
+    @if (copy) {
+      <div class="modal-copy">
+        <button
+          type="button"
+          class="button button-secondary button-compact"
+          data-action="copy-planned-real"
+        >
+          Reprendre le prévu dans le réel
+        </button>
+      </div>
+    }
+    <div class="modal-footer">
+      @if (record) {
+        <button
+          type="button"
+          class="button button-secondary button-compact"
+          data-action="record-details"
+        >
+          Détails
+        </button>
+      }
+      <button type="button" class="button button-secondary button-compact" data-action="cancel-dialog">
+        Annuler</button
+      ><button type="submit" class="button button-primary button-compact">Enregistrer</button>
+    </div>
+  </form></wa-dialog
+>

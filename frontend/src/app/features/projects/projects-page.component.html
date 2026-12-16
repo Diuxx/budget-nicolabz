@@ -1,0 +1,75 @@
+<pecule-heading
+  title="Projets"
+  subtitle="Gérez vos objectifs d’épargne, vos demandes de financement et vos crédits."
+>
+  <button class="button button-primary button-compact" data-action="add-project">
+    + Nouveau projet
+  </button></pecule-heading
+>
+<div class="kpi-grid two">
+  <div class="small-kpi">
+    <small>Montant total des objectifs</small><strong>{{ money(totals().target) }}</strong>
+  </div>
+  <div class="small-kpi">
+    <small>Épargne / apport constitué</small><strong>{{ money(totals().saved) }}</strong>
+  </div>
+</div>
+<div class="project-cards">
+  @for (p of cards(); track p.id) {
+    <section class="panel funding-card">
+      <div class="funding-top">
+        <span class="funding-icon"
+          ><svg class="nz-icon">
+            <use [attr.href]="'/nicolabz/icons/icons.svg#' + (p.credit ? 'wallet' : 'folder')" /></svg
+        ></span>
+        <div>
+          <h2>{{ p.name }}</h2>
+          <p>
+            {{ p.credit ? 'Crédit' : p.type === 'financing' ? 'Demande de financement' : 'Épargne' }}
+          </p>
+          <p>{{ p.description || 'Objectif personnel' }}</p>
+        </div>
+        <span class="spacer"></span>
+        <pecule-action action="edit-project" [item]="p.id" label="Modifier le projet" icon="pencil" />
+        <pecule-action
+          action="delete-project"
+          [item]="p.id"
+          label="Supprimer le projet"
+          icon="trash-2"
+        />
+      </div>
+      <div class="funding-values">
+        <strong>{{ money(p.credit?.paid ?? p.saved) }}</strong><span
+          >{{ p.credit ? 'remboursé sur' : 'sur' }} {{ money(p.target) }}</span
+        >
+      </div>
+      <wa-progress-bar
+        class="large"
+        [value]="p.progress * 100"
+        [attr.aria-label]="p.name + ' ' + percent(p.progress)"
+      />
+      <div class="funding-footer">
+        <span>{{ percent(p.progress) }} {{ p.credit ? 'remboursé' : 'épargné' }}</span
+        ><span>Reste {{ money(p.remaining) }}</span>
+      </div>
+      @if (p.type === 'financing') {
+        <p class="help-note">
+          Prêt demandé : {{ money(p.loanAmount) }} · {{ p.loanMonths }} mois ·
+          {{ money(p.loanPayment) }} / mois
+        </p>
+      }
+    </section>
+  } @empty {
+    <div class="empty-state">
+      <strong>Aucun projet</strong>
+      <p>Ajoutez un objectif : moto, voyage, PC ou épargne de précaution.</p>
+      <button class="button button-primary button-compact" data-action="add-project">
+        Créer mon premier projet
+      </button>
+    </div>
+  }
+</div>
+<p class="help-note">
+  L’épargne et l’apport sont renseignés par vos soins. Les versements prévus dans le budget sont
+  conservés à part : aucun double comptage.
+</p>

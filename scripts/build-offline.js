@@ -22,7 +22,7 @@ async function listPublicFiles(sourceDir, publicDir, extension) {
 
 /** Hash the built files (rather than source timestamps) for reliable updates. */
 export async function generateServiceWorker(outputDir, vendorFiles) {
-  const source = await readFile('src/pwa/sw.js', 'utf8');
+
   const assets = [
     'index.html',
     'manifest.json',
@@ -34,13 +34,18 @@ export async function generateServiceWorker(outputDir, vendorFiles) {
     ...(await Promise.all(publicDirectories.map(args => listPublicFiles(...args)))).flat(),
   ].sort();
 
+  return writeWorker(outputDir, assets);
+}
+
+export async function writeWorker(outputDir, assets, angular = false) {
+  const source = await readFile(new URL('../src/pwa/sw.js', import.meta.url), 'utf8');
   const hash = createHash('sha256').update(source);
   for (const path of assets) {
     const content = await readFile(join(outputDir, path));
     hash.update(JSON.stringify([path, createHash('sha256').update(content).digest('hex')]));
   }
 
-  const release = { version: hash.digest('hex'), assets };
+  const release = { version: hash.digest('hex'), assets, ...(angular ? {angular} : {}) };
   await writeFile(join(outputDir, 'sw.js'), 'const RELEASE = ' + JSON.stringify(release) + ';\n' + source);
   return release;
 }

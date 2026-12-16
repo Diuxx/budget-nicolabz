@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage : bash ops/deploy.sh [--release] [--nginx] [--ssl] [--domain=exemple.fr] [--email=moi@exemple.fr]
+# Usage : bash ops/deploy.sh [--angular] [--release] [--nginx] [--ssl] [--domain=exemple.fr] [--email=moi@exemple.fr]
 #   bash ops/deploy.sh --domain=pecule.nicolabz.dev --email=moi@exemple.fr --ssl
 # (DOMAIN et CERTBOT_EMAIL en variables d'environnement fonctionnent aussi)
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,15 +16,17 @@ NEXT_LINK=""
 CONFIGURE_NGINX=0
 NEW_RELEASE=0
 REQUEST_SSL=0
+ANGULAR=0
 
 for arg in "$@"; do
   case "$arg" in
+    --angular) ANGULAR=1; NEW_RELEASE=1 ;;
     --nginx) CONFIGURE_NGINX=1 ;;
     --release) NEW_RELEASE=1 ;;
     --ssl) REQUEST_SSL=1; CONFIGURE_NGINX=1 ;;
     --domain=*) DOMAIN="${arg#--domain=}" ;;
     --email=*) CERTBOT_EMAIL="${arg#--email=}" ;;
-    *) echo "Option inconnue : $arg (usage : bash ops/deploy.sh [--release] [--nginx] [--ssl] [--domain=exemple.fr] [--email=moi@exemple.fr])" >&2; exit 1 ;;
+    *) echo "Option inconnue : $arg (usage : bash ops/deploy.sh [--angular] [--release] [--nginx] [--ssl] [--domain=exemple.fr] [--email=moi@exemple.fr])" >&2; exit 1 ;;
   esac
 done
 
@@ -52,14 +54,22 @@ npm ci --ignore-scripts
 
 echo "Tests et build..."
 npm test
-npm run build
-[ -f "$PROJECT_DIR/dist/index.html" ] || { echo "dist/index.html introuvable après le build." >&2; exit 1; }
+if [ "$ANGULAR" = "1" ]; then
+  npm --prefix frontend ci --ignore-scripts
+  npm --prefix frontend test
+  npm --prefix frontend run build
+  OUTPUT_DIR="$PROJECT_DIR/frontend/dist/browser"
+else
+  npm run build
+  OUTPUT_DIR="$PROJECT_DIR/dist"
+fi
+[ -f "$OUTPUT_DIR/index.html" ] || { echo "$OUTPUT_DIR/index.html introuvable après le build." >&2; exit 1; }
 
 RELEASE_DIR=""
 CURRENT_DIR="$(site readlink -f -- "$SITE_ROOT/current" 2>/dev/null || true)"
 if [ "$NEW_RELEASE" != "1" ] && [ -n "$CURRENT_DIR" ] && site test -d "$CURRENT_DIR"; then
   echo "Mise à jour de la release actuelle $CURRENT_DIR..."
-  site rsync -r --delete --chmod=D755,F644 "$PROJECT_DIR/dist/" "$CURRENT_DIR/"
+  site rsync -r --delete --chmod=D755,F644 "$OUTPUT_DIR/" "$CURRENT_DIR/"
   RELEASE_DIR="$CURRENT_DIR"
 else
   [ "$NEW_RELEASE" = "1" ] || echo "Aucune release actuelle : création d'une nouvelle release."
@@ -67,7 +77,7 @@ else
   NEXT_LINK="$SITE_ROOT/current.next.$$"
   echo "Préparation de la release $RELEASE_DIR..."
   site install -d -m 755 "$RELEASE_DIR"
-  site rsync -r --chmod=D755,F644 "$PROJECT_DIR/dist/" "$RELEASE_DIR/"
+  site rsync -r --chmod=D755,F644 "$OUTPUT_DIR/" "$RELEASE_DIR/"
 fi
 
 if [ "$CONFIGURE_NGINX" = "1" ]; then
@@ -87,6 +97,12 @@ if [ "$CONFIGURE_NGINX" = "1" ]; then
   fi
   # Certbot (--nginx) ajoutera ensuite le bloc 443 et la redirection HTTPS.
   if [ "$WRITE_NGINX" = "1" ]; then
+  SPA_ROUTES=""
+  if [ "$ANGULAR" = "1" ]; then
+    SPA_ROUTES='location ~ ^/(dashboard|transactions|accounts|projects|settings|budget(/[0-9]+-[0-9]+)?|analytics(/[0-9]+)?)/?$ {
+        try_files $uri /index.html;
+    }'
+  fi
   sudo tee "$NGINX_AVAILABLE" >/dev/null <<EOF
 server {
     listen 80;
@@ -102,6 +118,8 @@ server {
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    $SPA_ROUTES
 
     location / {
         try_files \$uri \$uri/ =404;

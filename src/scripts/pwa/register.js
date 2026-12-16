@@ -39,3 +39,4 @@ async function registerOfflineWorker() {
 }
 
 void registerOfflineWorker();
+export {};

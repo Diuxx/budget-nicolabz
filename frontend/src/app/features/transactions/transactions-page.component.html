@@ -1,0 +1,58 @@
+<pecule-heading
+  title="Journal du mois"
+  subtitle="Les montants réels renseignés dans le budget, réunis au même endroit."
+  [monthly]="true"
+/>
+<section class="panel ledger-panel">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Libellé</th>
+          <th>Compte</th>
+          <th>Montant réel</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of entries(); track e.kind + e.id) {
+          <tr>
+            <td>{{ e.realDate ? format(e.realDate) : 'Non précisée' }}</td>
+            <td>
+              {{ e.name }}<small>{{ e.kind === 'income' ? 'Entrée' : 'Dépense' }}</small>
+            </td>
+            <td>{{ e.account }}</td>
+            <td>{{ e.kind === 'income' ? '+' : '−' }} {{ money(e.realAmount) }}</td>
+            <td>
+              <pecule-action
+                [action]="'edit-' + e.kind"
+                icon="pencil"
+                [label]="'Modifier ' + e.name"
+                [item]="e.id"
+              />
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5">Aucun montant réel renseigné ce mois. Saisissez-le depuis Budget.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+@if (archives().length) {
+  <details class="panel archive-panel">
+    <summary>Anciennes transactions conservées · {{ archives().length }}</summary>
+    <p class="help-note">
+      Ces opérations historiques ne sont pas ajoutées automatiquement au réel du budget.
+    </p>
+    @for (t of archives(); track $index) {
+      <div class="pending-row">
+        <span>{{ t.date }} · {{ t.label }}</span
+        ><strong>{{ money(t.amount) }}</strong>
+      </div>
+    }
+  </details>
+}

@@ -1,0 +1,44 @@
+<pecule-heading title="Comptes" subtitle="Les comptes utilisés pour vos revenus et vos dépenses."
+  ><button class="button button-primary button-compact" data-action="add-account">
+    + Ajouter un compte
+  </button></pecule-heading
+>
+@if (store.period()) {
+  <section class="panel overview-panel">
+    <div class="panel-title">
+      <h2>{{ store.label() }}</h2>
+    </div>
+    <pecule-accounts />
+  </section>
+}
+<div class="account-cards">
+  @for (a of store.data().accounts; track a.id) {
+    <section class="panel account-card">
+      <header>
+        <span class="funding-icon"
+          ><svg class="nz-icon"><use href="/nicolabz/icons/icons.svg#wallet" /></svg
+        ></span>
+        <div>
+          <h2>{{ a.name }}</h2>
+          <small>{{ a.type }}</small>
+        </div>
+        <span class="spacer"></span>
+        <pecule-action
+          action="edit-account"
+          [item]="a.id"
+          [label]="'Modifier ' + a.name"
+          icon="pencil"
+        />
+        <pecule-action
+          action="delete-account"
+          [item]="a.id"
+          [label]="'Supprimer ' + a.name"
+          icon="trash-2"
+        />
+      </header>
+      @if (a.balances) {
+        <p class="help-note">Les anciens soldes mensuels sont conservés dans vos exports.</p>
+      }
+    </section>
+  }
+</div>

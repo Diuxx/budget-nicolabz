@@ -1,0 +1,253 @@
+<ng-template #heading
+  ><pecule-heading
+    title="Budget du mois"
+    subtitle="Des revenus et des dépenses propres à chaque mois."
+    [monthly]="true"
+    [carry]="!!store.period()"
+/></ng-template>
+<ng-template #value let-row>
+  @if (row.balance; as balance) {
+    <strong [class]="status(balance.planned)">{{ money(balance.planned) }}</strong>
+    <small
+      >Réel : <strong [class]="status(balance.real)">{{ money(balance.real) }}</strong></small
+    >
+  } @else {
+    {{ row.difference === null ? '-' : money(row.difference) }}
+  }
+</ng-template>
+@if (!store.period()) {
+  <div class="dashboard-empty"><ng-container *ngTemplateOutlet="heading" /><pecule-empty /></div>
+} @else {
+  <ng-container *ngTemplateOutlet="heading" />
+  <div class="view-toolbar">
+    <wa-select
+      id="fundingFilter"
+      class="form-control"
+      size="s"
+      label="Filtrer par compte ou revenu"
+      [value]="selected()"
+    >
+      @for (option of filters(); track option.value) {
+        <wa-option [value]="option.value" [selected]="option.value === selected()">{{
+          option.label
+        }}</wa-option>
+      }
+    </wa-select>
+    <div class="inline-actions">
+      <button class="button button-secondary button-compact" data-action="view-analytics">
+        Vue annuelle</button
+      ><button class="button button-secondary button-compact button-text" data-action="delete-period">
+        Supprimer ce mois
+      </button>
+    </div>
+  </div>
+  @if (migrated()) {
+    <p class="migration-note">
+      Prévisions importées : affectez les lignes à vos comptes en les modifiant. Le réel reste à
+      renseigner.
+    </p>
+  }
+  <div class="budget-ledgers">
+    @for (table of tables(); track table.kind) {
+      @let kind = table.kind;
+      @let income = kind === 'income';
+      @let title = income ? 'Entrées d’argent' : 'Dépenses et épargne';
+      <section class="panel ledger-panel">
+        <div class="panel-title">
+          <svg class="nz-icon">
+            <use [attr.href]="'/nicolabz/icons/icons.svg#' + (income ? 'arrow-down' : 'wallet')" />
+          </svg>
+          <h2>{{ title }}</h2>
+          @if (!income) {
+            <span class="filter-context">{{ filterLabel() }}</span>
+          }
+          <span class="spacer"></span
+          ><button
+            class="button button-primary button-compact"
+            [attr.data-action]="'add-' + kind"
+            [attr.aria-label]="income ? 'Ajouter un revenu' : 'Ajouter une dépense'"
+          >
+            <svg class="nz-icon nz-icon-sm"><use href="/nicolabz/icons/icons.svg#plus" /></svg
+            >{{ income ? 'Revenu' : 'Dépense' }}
+          </button>
+        </div>
+        @if (!table.groups.length) {
+          <p class="ledger-empty">{{ income ? 'Aucun revenu' : 'Aucune dépense' }} pour ce filtre.</p>
+        } @else {
+          <div
+            class="nz-table-container table-scroll"
+            role="region"
+            [attr.aria-label]="income ? 'Liste des revenus' : 'Liste des dépenses'"
+            tabindex="0"
+          >
+            <table
+              class="nz-table nz-table-compact nz-table-sticky period-table"
+              [attr.aria-label]="title"
+              [attr.data-kind]="kind"
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Libellé</th>
+                  <th scope="col">{{ income ? 'Type / origine' : 'Catégorie / financement' }}</th>
+                  @for (
+                    text of ['Prévu', 'Réel', income ? 'Disponible' : 'Ecart', 'Actions'];
+                    track text
+                  ) {
+                    <th scope="col" class="nz-table-align-end">{{ text }}</th>
+                  }
+                </tr>
+              </thead>
+              @for (group of table.groups; track group.key) {
+                @let collapsed = store.collapsed().has(group.key);
+                @let id = 'budget-' + kind + '-group-' + $index;
+                @let label = (collapsed ? 'Déplier ' : 'Replier ') + group.label;
+                <tbody>
+                  <tr class="ledger-account nz-table-group">
+                    <th scope="row" colspan="2" class="ledger-label-wide">{{ group.account.name }}</th>
+                    <th scope="row" class="ledger-label-mobile">{{ group.account.name }}</th>
+                    <td class="nz-table-align-end">{{ money(group.planned) }}</td>
+                    <td class="nz-table-align-end">
+                      {{ group.real === null ? '-' : money(group.real) }}
+                    </td>
+                    <td class="nz-table-align-end">
+                      <ng-container *ngTemplateOutlet="value; context: { $implicit: group }" />
+                    </td>
+                    <td>
+                      <div class="entry-actions">
+                        <button
+                          class="ledger-toggle"
+                          (click)="toggle(group.key)"
+                          [attr.aria-controls]="id"
+                          [attr.aria-expanded]="!collapsed"
+                          [attr.aria-label]="label"
+                          [title]="label"
+                        >
+                          <svg class="nz-icon nz-icon-sm">
+                            <use href="/nicolabz/icons/icons.svg#chevron-right" />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+                <tbody [id]="id" [hidden]="collapsed">
+                  @for (e of group.rows; track e.id) {
+                    <tr [attr.data-budget-entry]="kind" [attr.data-id]="e.id">
+                      <td>
+                        <strong class="entry-label">{{ e.name }}</strong><button
+                          class="entry-mobile-open"
+                          [attr.data-action]="'record-' + kind"
+                          [attr.data-id]="e.id"
+                          [attr.aria-label]="'Pointer ' + e.name"
+                        >
+                          {{ e.name }}
+                        </button>
+                        @if (e.note) {
+                          <small>{{ e.note }}</small>
+                        }
+                      </td>
+                      <td>
+                        <span class="entry-tag">{{ e.tag }}</span>
+                        @if (e.credit) {
+                          <small>Crédit · {{ e.credit }}</small>
+                        }
+                        <small>{{
+                          e.source
+                            ? (income ? 'Prélevé sur ' : 'Financé par ') + e.source
+                            : income
+                              ? 'Entrée externe'
+                              : 'Compte directement'
+                        }}</small>
+                      </td>
+                      <td class="nz-table-align-end">
+                        <strong>{{ money(e.plannedAmount) }}</strong>
+                        @if (e.plannedDate) {
+                          <small>{{ format(e.plannedDate) }}</small>
+                        }
+                      </td>
+                      <td class="nz-table-align-end">
+                        <strong>
+                          @if (e.realAmount === null) {
+                            <span class="unrecorded" title="À renseigner"
+                              ><span class="unrecorded-text">À renseigner</span
+                              ><span class="unrecorded-short" aria-hidden="true">?</span></span
+                            >
+                          } @else {
+                            {{ money(e.realAmount) }}
+                          }</strong
+                        ><small>{{ e.realDate ? format(e.realDate) : '' }}</small>
+                      </td>
+                      <td class="nz-table-align-end">
+                        <ng-container *ngTemplateOutlet="value; context: { $implicit: e }" />
+                      </td>
+                      <td>
+                        <div class="entry-actions">
+                          <button
+                            class="button button-secondary button-compact"
+                            [attr.data-action]="'record-' + kind"
+                            [attr.data-id]="e.id"
+                            [attr.aria-label]="'Pointer ' + e.name"
+                            [title]="'Pointer ' + e.name"
+                          >
+                            <svg class="nz-icon nz-icon-sm">
+                              <use href="/nicolabz/icons/icons.svg#check" />
+                            </svg>
+                          </button>
+                          <pecule-action
+                            [action]="'duplicate-' + kind"
+                            icon="copy"
+                            [label]="'Dupliquer ' + e.name"
+                            [item]="e.id"
+                          />
+                          <pecule-action
+                            [action]="'delete-' + kind"
+                            icon="trash-2"
+                            [label]="'Supprimer ' + e.name"
+                            [item]="e.id"
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              }
+            </table>
+          </div>
+        }
+      </section>
+    }
+  </div>
+  @if (savings().types.length) {
+    <section class="panel annual-saving-panel">
+      <div class="panel-title">
+        <h2>Épargne annuelle par type · {{ store.date().slice(0, 4) }}</h2>
+      </div>
+      <p class="help-note">
+        Versements d’épargne prévus et enregistrés, rattachés aux types de revenus. Sans additionner une
+        seconde fois les dépenses d’épargne.
+      </p>
+      <div class="annual-savings-list">
+        @for (t of savings().types; track t.id) {
+          <div class="annual-saving-row">
+            <div class="annual-saving-title">
+              <strong>{{ t.name }}</strong><small
+                >{{ t.recorded }} / {{ t.count }} versements renseignés</small
+              >
+            </div>
+            <div class="annual-saving-bars">
+              @for (amount of [t.planned, t.real]; track $index) {
+                <div class="annual-saving-line">
+                  <span>{{ $first ? 'Prévu' : 'Réel' }}</span><wa-progress-bar
+                    [class.actual-savings]="!$first"
+                    [value]="(amount / savings().max) * 100"
+                    [attr.aria-label]="($first ? 'Épargne prévue ' : 'Épargne réelle ') + t.name"
+                  /><strong>{{ money(amount) }}</strong>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+}

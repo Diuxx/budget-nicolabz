@@ -1,0 +1,87 @@
+<header class="nz-header">
+  <a
+    class="nz-brand"
+    data-view="dashboard"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [routerLink]="store.link('dashboard')"
+    aria-label="Pécule, accueil"
+  >
+    <img class="nz-brand-mark" src="./assets/brand/pecule.svg" width="34" height="34" alt="" />
+    Pécule
+  </a>
+  <nav class="nz-top-nav" aria-label="Navigation principale">
+    @for (item of menu; track item.view) {
+      <a
+        class="nz-nav-link"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLink]="store.link(item.view)"
+        [attr.data-view]="item.view"
+      >
+        <svg class="nz-icon" aria-hidden="true">
+          <use [attr.href]="'/nicolabz/icons/icons.svg#' + item.icon" /></svg
+        >{{ item.label }}
+      </a>
+    }
+  </nav>
+  <div class="nz-header-actions">
+    <span id="saveIndicator" class="save-state" title="État du compte et de la sauvegarde">
+      <span class="save-dot" aria-hidden="true"></span>
+      <span id="connection-status" role="status" aria-live="polite">Vérification…</span>
+    </span>
+    <button
+      class="nz-button nz-button-secondary nz-theme-toggle"
+      type="button"
+      data-theme-toggle
+      data-theme-light-label="Mode clair"
+      data-theme-dark-label="Mode sombre"
+      aria-label="Mode sombre"
+    >
+      <span data-theme-moon
+        ><svg class="nz-icon" aria-hidden="true">
+          <use href="./nicolabz/icons/icons.svg#moon"></use></svg
+      ></span>
+      <span data-theme-sun hidden
+        ><svg class="nz-icon" aria-hidden="true"><use href="./nicolabz/icons/icons.svg#sun"></use></svg
+      ></span>
+      <span data-theme-label>Mode sombre</span>
+    </button>
+    <details class="nz-dropdown nz-profile-menu" id="profileMenu">
+      <summary class="nz-profile-trigger" id="profileButton" aria-label="Menu utilisateur">
+        <wa-avatar id="profileAvatar" shape="circle" hidden label="Connexion en cours"></wa-avatar>
+        <svg class="nz-icon" aria-hidden="true">
+          <use href="./nicolabz/icons/icons.svg#user"></use>
+        </svg>
+      </summary>
+      <div class="nz-dropdown-panel">
+        <div class="nz-profile-heading">
+          <strong id="profileName">Vérification de la session…</strong>
+          <small id="profileEmail">Connexion via Nicolabz Identity</small>
+          <small id="profileDriveState">Connexion en cours</small>
+        </div>
+        <hr />
+        <a
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [routerLink]="store.link('settings')"
+          data-view="settings"
+          ><svg class="nz-icon" aria-hidden="true">
+            <use href="./nicolabz/icons/icons.svg#settings"></use></svg
+          >Paramètres</a
+        >
+        <button type="button" id="profileLogin" data-action="auth-login" hidden>
+          <svg class="nz-icon" aria-hidden="true">
+            <use href="./nicolabz/icons/icons.svg#user"></use></svg
+          >Connexion Google
+        </button>
+        <hr id="profileLogoutDivider" hidden />
+        <button type="button" id="profileLogout" data-action="auth-logout" hidden>
+          <svg class="nz-icon" aria-hidden="true">
+            <use href="./nicolabz/icons/icons.svg#user"></use></svg
+          >Se déconnecter
+        </button>
+      </div>
+    </details>
+  </div>
+</header>

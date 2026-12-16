@@ -1,0 +1,82 @@
+@if (!store.period()) {
+  <div class="dashboard-empty">
+    <pecule-heading
+      title="Votre budget, mois après mois"
+      subtitle="Prévisions, dépenses réelles et reste disponible."
+      [monthly]="true"
+    /><pecule-empty />
+  </div>
+} @else {
+  <pecule-heading
+    title="Votre mois en un regard"
+    subtitle="Un suivi commun pour vos prévisions et vos opérations réalisées."
+    [monthly]="true"
+  />
+  <pecule-metrics />
+  <p class="recording-note">
+    {{ totals().recorded }} / {{ totals().entries }} lignes renseignées en réel. La marge réelle reflète
+    uniquement les montants saisis.
+  </p>
+  <div class="overview-grid">
+    <section class="panel overview-panel">
+      <div class="panel-title">
+        <h2>Répartition par compte</h2>
+        <span class="spacer"></span
+        ><button class="button button-secondary button-compact" data-action="view-accounts">
+          Voir les comptes
+        </button>
+      </div>
+      <pecule-accounts />
+    </section>
+    <section class="panel overview-panel">
+      <div class="panel-title">
+        <h2>À renseigner ce mois</h2>
+        <span class="spacer"></span
+        ><button class="button button-secondary button-compact" data-action="view-budget">
+          Ouvrir le budget
+        </button>
+      </div>
+      @for (item of pending(); track item.kind + item.id) {
+        <div class="pending-row">
+          <div>
+            <strong>{{ item.name }}</strong><small>{{ item.account }}</small>
+          </div>
+          <span>{{ money(item.plannedAmount) }}</span><pecule-action
+            [action]="'record-' + item.kind"
+            icon="check"
+            [label]="'Pointer ' + item.name"
+            [item]="item.id"
+          />
+        </div>
+      } @empty {
+        <p class="help-note">Toutes les lignes du mois sont renseignées.</p>
+      }
+    </section>
+  </div>
+  <section class="panel overview-panel">
+    <div class="panel-title">
+      <h2>Projets</h2>
+      <span class="spacer"></span
+      ><button class="button button-secondary button-compact" data-action="view-projects">
+        Gérer les projets
+      </button>
+    </div>
+    @if (projects().length) {
+      <div class="project-overview">
+        @for (p of projects(); track p.id) {
+          <div>
+            <strong>{{ p.name }}</strong>
+            @if (p.type === 'credit') {
+              <small>À rembourser : {{ money(p.remaining) }}</small>
+            } @else {
+              <small>{{ money(p.saved) }} / {{ money(p.target) }}</small
+              ><wa-progress-bar [value]="p.progress" [attr.aria-label]="'Progression de ' + p.name" />
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="help-note">Créez un objectif d’épargne, une demande de financement ou un crédit.</p>
+    }
+  </section>
+}
