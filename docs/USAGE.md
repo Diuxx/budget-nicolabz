@@ -138,13 +138,12 @@ reassigned before deleting a credit or changing its type. Older app versions
 may not recognize credit projects or their linked expenses in a backup or
 synchronized budget.
 
-The budget tables use a local copy of the Nicolabz Design System table styles.
-To update that copy from the adjacent design-system checkout, run in PowerShell
-from the Pécule project root:
+The app shell, theme, icons, components and tables use Nicolabz Design System
+`0770b8f`. Refresh the local copy from an adjacent checkout with
+`npm run sync:design-system`, then run `npm run check` and review the diff.
 
-```powershell
-Copy-Item ..\nicolabz-design-system\src\styles\tables.css src\nicolabz-design-system\styles\tables.css
-```
+On screens up to 590 px wide, the six main views appear in a fixed bottom
+bar. **Accueil** opens the dashboard. Open the avatar menu for **Paramètres**.
 
 ## Backups, import, and reset
 
@@ -161,7 +160,7 @@ is preserved during migration, and a recovery copy is made before a successful
 import when the existing budget can be read. An invalid local backup is not
 silently replaced with example data.
 
-The user menu also exports an Excel workbook with one sheet per year. It is
+**Paramètres → Données et sauvegardes → Exporter en Excel** exports an Excel workbook with one sheet per year. It is
 for consultation, not a complete backup: Excel import is not implemented.
 
 **Réinitialiser toutes mes données** requires entering `EFFACER`. By default

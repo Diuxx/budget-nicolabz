@@ -22,6 +22,9 @@ export function shiftPeriod(key, offset) {
 export const currentPeriodKey=()=>{const now=new Date();return periodKey(now.getFullYear(),now.getMonth());};
 export const periodLabel=key=>`${MONTHS[Number(key.slice(5))-1]} ${key.slice(0,4)}`;
 export const getPeriod=(data,key)=>data.periods.find(period=>period.date===key);
+export function previousPeriod(data, date) {
+  return date === '1000-01' ? null : getPeriod(data, shiftPeriod(date, -1));
+}
 export function creditRepayments(data) {
   const totals=new Map();
   for(const period of data.periods)for(const expense of period.expenses){
@@ -42,7 +45,7 @@ export function blankPeriod(date){return {date,incomes:[],expenses:[]};}
 export function createPeriod(data,date,copyPrevious=true) {
   if(getPeriod(data,date))throw new Error('Ce mois existe déjà.');
   if(!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(date))throw new Error('Mois invalide.');
-  const previous=getPeriod(data,shiftPeriod(date,-1));
+  const previous=previousPeriod(data,date);
   const period=blankPeriod(date);
   if(copyPrevious&&previous){
     const incomeIds=new Map(previous.incomes.map(income=>[income.id,id()]));

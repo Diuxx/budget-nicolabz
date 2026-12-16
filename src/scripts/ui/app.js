@@ -13,6 +13,9 @@ import { createDataTools } from './data-tools.js';
 import { bindApplicationEvents } from './application-events.js';
 import { updateNotifications } from './alerts.js';
 
+window.nicolabzTheme.initializeToggle(document.querySelector('[data-theme-toggle]'));
+window.nicolabzComponents.initializeDropdown(document.querySelector('#profileMenu'));
+
 const model = {data:undefined,currentView:'budget',selectedPeriod:currentPeriodKey(),fundingFilter:'all',loadError:null};
 const connection = {online:navigator.onLine,busy:false,locallyModified:false,sessionState:{authenticated:false,user:null,driveConnected:false}};
 const dialog = document.querySelector('#modal');

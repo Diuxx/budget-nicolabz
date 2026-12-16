@@ -7,6 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "sync:design-system": "node scripts/sync-design-system.js",
     "prebuild": "node scripts/build-budget-schema.js",
     "pretest": "node scripts/build-budget-schema.js",
     "dev": "eleventy --serve --port=8081",

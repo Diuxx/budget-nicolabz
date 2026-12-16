@@ -32,6 +32,7 @@ export function renderIdentityProfile(root, { session, checking = false, offline
   const driveConnected = authenticated && session.driveConnected === true;
   const avatar = root.querySelector('#profileAvatar');
   if (avatar) {
+    avatar.hidden = !authenticated;
     const name = user?.name || user?.email || '';
     avatar.setAttribute('initials', initialLetters(name));
     avatar.setAttribute('label', authenticated ? `Compte Google de ${name}` : 'Compte Google non connecté');

@@ -1,6 +1,6 @@
 import { marginStatus } from '../core/margin-thresholds.js';
 import { MONTHS, euro, round, projectProgress } from '../core/model.js';
-import { getPeriod, shiftPeriod, periodLabel, periodTotals, periodMetricEntries, annualPeriods, incomeAvailable, creditRepayments, creditProgress } from '../core/period-model.js';
+import { previousPeriod, periodLabel, periodTotals, periodMetricEntries, annualPeriods, incomeAvailable, creditRepayments, creditProgress } from '../core/period-model.js';
 import { buildFundingFilters, filterBudgetEntries, annualSavingsByType, fundingBalances } from '../core/budget-insights.js';
 import { icon, esc, titleRow, btn, actionIcon, formatDate, optionHtml } from './components.js';
 
@@ -17,9 +17,9 @@ export function createBudgetViews({model,presentation}){
     button.setAttribute('aria-label',`${collapsed?'Déplier':'Replier'} ${button.dataset.groupLabel}`);
     button.title=button.getAttribute('aria-label');
   }
-  function missingPeriod(budget=false){
-    const previous=getPeriod(model.data,shiftPeriod(model.selectedPeriod,-1));
-    return `<section class="panel period-empty${budget?' budget-period-empty':''}"><span class="period-empty-icon">${icon('calendar',30)}</span><h2>Préparons ${esc(monYear())}</h2><p>Ce mois n’a pas encore de budget.</p>${previous?`<label class="copy-choice"><input id="copyPrevious" type="checkbox" checked> Reprendre les prévisions de ${esc(periodLabel(previous.date))}</label><p class="help-note">Les montants réels seront à renseigner. Les dates prévues seront adaptées au nouveau mois.${previous.expenses.some(item=>item.type==='credit')?' Les crédits soldés ne seront pas reportés.':''}</p>`:'<p class="help-note">Commencez par ajouter vos revenus et les dépenses que vous prévoyez.</p>'}<div class="inline-actions">${btn('create-period',previous?'Préparer ce mois':'Créer mon budget du mois','primary')}</div></section>`;
+  function missingPeriod(){
+    const previous=previousPeriod(model.data,model.selectedPeriod);
+    return `<section class="panel period-empty"><span class="period-empty-icon">${icon('calendar',30)}</span><h2>Préparons ${esc(monYear())}</h2><p>Ce mois n’a pas encore de budget.</p>${previous?`<label class="copy-choice"><input id="copyPrevious" type="checkbox" checked> Reprendre les prévisions de ${esc(periodLabel(previous.date))}</label><p class="help-note">Les montants réels seront à renseigner. Les dates prévues seront adaptées au nouveau mois.${previous.expenses.some(item=>item.type==='credit')?' Les crédits soldés ne seront pas reportés.':''}</p>`:'<p class="help-note">Commencez par ajouter vos revenus et les dépenses que vous prévoyez.</p>'}<div class="inline-actions">${btn('create-period',previous?'Préparer ce mois':'Créer mon budget du mois','primary')}</div></section>`;
   }
   function metricValues(planned,real,entries){
     const showReal=entries.length>0&&entries.every(item=>item.realAmount!==null);
@@ -76,9 +76,9 @@ export function createBudgetViews({model,presentation}){
   }
   function renderBudget(){
     const p=period();
-    const actions=p?`<div class="budget-heading-actions">${activeMonthText()}${btn('carry-budget','Reporter le budget sur le mois suivant','primary')}</div>`:activeMonthText();
+    const actions=activeMonthText(Boolean(p));
     const header=titleRow('Budget du mois','Des revenus et des dépenses propres à chaque mois.',actions);
-    if(!p)return `<div class="dashboard-empty">${header}<div class="dashboard-empty-content">${missingPeriod(true)}</div></div>`;
+    if(!p)return `<div class="dashboard-empty">${header}<div class="dashboard-empty-content">${missingPeriod()}</div></div>`;
     const filters=buildFundingFilters(model.data,p);
     if(!filters.some(option=>option.value===model.fundingFilter))model.fundingFilter='all';
     const filterLabel=model.fundingFilter.startsWith('income:')?'Source de financement sélectionnée':model.fundingFilter.startsWith('account:')?'Compte sélectionné':'Toutes les sources';

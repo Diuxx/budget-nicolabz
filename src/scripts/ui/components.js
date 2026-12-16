@@ -14,6 +14,8 @@ const iconPaths={
   list:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   chevron:'<path d="m9 18 6-6-6-6"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
+  forward:'<path d="m15 4 5 5-5 5M20 9H9a6 6 0 0 0-6 6v4"/>',
   left:'<path d="m15 18-6-6 6-6"/>',
   edit:'<path d="m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4 15z"/>',
   trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',
@@ -41,8 +43,19 @@ export const btn=(action,label,kind='secondary',other='')=>{
   const modifier=variant==='text-btn'?' button-text':variant==='danger'?' button-danger':'';
   return `<button type="button" class="button button-${appearance} button-compact${modifier}" data-action="${action}" ${other}>${label}</button>`;
 };
-export const webIcon=(name,label='')=>`<wa-icon name="${name}" ${label?`label="${esc(label)}"`:'aria-hidden="true"'}></wa-icon>`;
-export const actionIcon=(action,iconName,aria,attrs='')=>`<wa-tooltip for="action-${action}-${esc(attrs.match(/data-id="([^"]+)"/)?.[1]||'global')}">${esc(aria)}</wa-tooltip><wa-button id="action-${action}-${esc(attrs.match(/data-id="([^"]+)"/)?.[1]||'global')}" type="button" size="xs" appearance="outlined" variant="neutral" class="mini-icon" data-action="${action}" aria-label="${esc(aria)}" title="${esc(aria)}" ${attrs}>${webIcon(({plus:'plus',left:'chevron-left',chevron:'chevron-right',edit:'pen',trash:'trash',close:'xmark'})[iconName]||iconName,aria)}</wa-button>`;
+const actionSymbols = {left:'chevron-left', chevron:'chevron-right', edit:'pencil', trash:'trash-2', close:'x'};
+
+export function actionIcon(action, iconName, aria, attrs=''){
+  const itemId = attrs.match(/data-id="([^"]+)"/)?.[1] || 'global';
+  const id = `action-${action}-${itemId}`;
+  const label = esc(aria);
+  const symbol = actionSymbols[iconName] || iconName;
+  return `<wa-tooltip for="${id}">${label}</wa-tooltip>
+    <wa-button id="${id}" type="button" size="xs" appearance="outlined" variant="neutral"
+               class="mini-icon" data-action="${action}" aria-label="${label}" title="${label}" ${attrs}>
+      <svg class="nz-icon nz-icon-sm" aria-hidden="true"><use href="./nicolabz/icons/icons.svg#${esc(symbol)}"></use></svg>
+    </wa-button>`;
+}
 export const empty=(title,text,actionHtml='')=>`<div class="empty-state">${icon('info',24)}<strong>${title}</strong><p>${text}</p>${actionHtml}</div>`;
 export const formatDate=date=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${date}T12:00:00`));
 export const optionHtml=(value,label,selected)=>`<wa-option value="${esc(value)}" ${String(value)===String(selected)?'selected':''}>${esc(label)}</wa-option>`;
