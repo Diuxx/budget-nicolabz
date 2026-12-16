@@ -9,8 +9,7 @@ declare global {
   }
 }
 @Component({
-  selector: 'pecule-header',
-  host: { style: 'display:contents' },
+  selector: 'header[peculeHeader]',
   imports: [RouterLink, RouterLinkActive],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.html',
