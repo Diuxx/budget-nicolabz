@@ -1,6 +1,59 @@
 # Usage guide
 
-## Requirements and development
+## Angular preview
+
+Use Node 24.15 or newer in the 24.x line. Both lockfiles are required. The root
+workspace supplies the schema generator, Web Awesome and ExcelJS. From the root,
+run `npm ci`, `npm --prefix frontend ci`, then `npm --prefix frontend start`.
+Open [http://localhost:4200](http://localhost:4200). Development runs without
+the offline worker. Use a separate test account and register that exact origin
+with Identity for Google sign-in. A different port means a different local budget.
+
+Run the following checks from the root after installation. The first command
+builds the Eleventy release required for the upgrade and rollback test.
+
+```bash
+npm run check
+npm --prefix frontend test
+npm --prefix frontend run build
+npm --prefix frontend run e2e
+```
+
+The browser suite uses Playwright Chromium. Set `CHROMIUM_PATH` to an installed
+Chromium executable if using a system browser. The suite starts a local preview,
+uses synthetic data and intercepts Identity requests. To compare both UIs,
+run `node scripts/reference.mjs` from `frontend/` after both builds. Captures
+are written to the ignored `frontend/test-results/` directory.
+
+For manual offline tests run `node scripts/preview.mjs` from `frontend/` after
+the production build and open [http://127.0.0.1:4180](http://127.0.0.1:4180).
+Wait for offline readiness before disconnecting. Close all Pécule tabs when
+switching releases so the new service worker can activate.
+
+### Angular hosting
+
+The Angular output is `frontend/dist/browser/`. Use the complete directory,
+including `sw.js`, at the origin root. The optional `--angular` flag in
+`ops/deploy.sh` selects this build and always creates a separate release.
+The default deployment remains Eleventy. Test in staging before production.
+
+For a new Nginx configuration the Angular option adds route handling when
+generating the server block. The deployment script preserves existing TLS
+configuration. On an existing server, check that the following location is
+present alongside the static file locations before switching releases.
+
+```nginx
+location ~ ^/(dashboard|transactions|accounts|projects|settings|budget(/[0-9]+-[0-9]+)?|analytics(/[0-9]+)?)/?$ {
+    try_files $uri /index.html;
+}
+```
+
+Verify direct navigation to a month, a missing asset returning 404 and the
+Identity callback on HTTPS. Keep the previous release, including its worker,
+for rollback. Restoring it requires switching the current release back and
+allowing the worker to update online. Keep browser storage intact.
+
+## Eleventy requirements and development
 
 Install Node.js 20 or newer and npm, then run:
 

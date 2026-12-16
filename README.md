@@ -12,7 +12,21 @@ income, expenses, savings, and projects. It runs locally in your browser.
 - Install Pécule as a web app on supported phones and computers.
 - Use your budget offline after the first successful online load.
 
-## Quick start
+## Angular preview
+
+The Angular 22 client lives in `frontend/`. Use Node 24.15 or later in the 24.x line.
+Run these commands from the repository root.
+
+```bash
+npm ci
+npm --prefix frontend ci
+npm --prefix frontend start
+```
+
+Open [http://localhost:4200](http://localhost:4200). Each port has its own browser
+storage. Use a JSON backup to try an existing budget on another port.
+
+## Eleventy quick start
 
 Requires Node.js 20+ and npm.
 
@@ -25,7 +39,7 @@ Open [http://localhost:8081](http://localhost:8081).
 
 ## Deployment
 
-The static site can be deployed with `ops/deploy.sh`. See the
+The static site can be deployed with `ops/deploy.sh`. Eleventy remains the default. The Angular preview requires `--angular` and SPA routes. See the
 [deployment instructions](docs/USAGE.md#deployment) before running it.
 
 ## Documentation
