@@ -1,8 +1,9 @@
+import { bindMonthNavigation } from './month-navigation.js';
 import { confirmAction } from './alerts.js';
 import { marginThresholds } from '../core/margin-thresholds.js';
 import { exportExcel } from './excel-export.js';
 import { saveBudgetEntry, assertCreditSelectable, creditIsUsed } from '../core/budget-editing.js';
-import { periodKey, periodLabel, shiftPeriod, getPeriod, createPeriod, deleteIncome, createBudgetDemo } from '../core/period-model.js';
+import { periodLabel, shiftPeriod, getPeriod, previousPeriod, createPeriod, deleteIncome, createBudgetDemo } from '../core/period-model.js';
 import { exportData, exportOriginalBackup, exportImportTemplate, exportImportSchema } from '../core/storage.js';
 import { allowedViews } from './application-controller.js';
 
@@ -14,6 +15,7 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
   const {copyPlannedReal}=formDialog;
   const {openResetDialog,performFullReset,importBudget}=dataTools;
   const {driveAction,startLogin,startDriveConsent,logout,disconnectDrive}=identity;
+  bindMonthNavigation(model,selectPeriod,showToast);
   async function act(action,target){
     const key=target.dataset.id,p=period();
     if(action.startsWith('edit-income')&&action!=='edit-income-type'){entryForm('income',p?.incomes.find(item=>item.id===key));return;}
@@ -35,10 +37,8 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
     }
     switch(action){
       case 'toggle-entry-group':toggleEntryGroup(target);break;
-      case 'prev-month':selectPeriod(shiftPeriod(model.selectedPeriod,-1));break;
-      case 'next-month':selectPeriod(shiftPeriod(model.selectedPeriod,1));break;
       case 'open-period':selectPeriod(target.dataset.period,'budget');break;
-      case 'create-period':{const copy=document.querySelector('#copyPrevious')?.checked??false;const previous=getPeriod(model.data,shiftPeriod(model.selectedPeriod,-1));const note=copy&&previous?.expenses.some(item=>item.type==='credit')?' Les crédits soldés ne sont pas reportés.':'';mutate(()=>createPeriod(model.data,model.selectedPeriod,copy),`Mois préparé. Les montants réels sont à renseigner.${note}`);break;}
+      case 'create-period':{const copy=document.querySelector('#copyPrevious')?.checked??false;const previous=previousPeriod(model.data,model.selectedPeriod);const note=copy&&previous?.expenses.some(item=>item.type==='credit')?' Les crédits soldés ne sont pas reportés.':'';mutate(()=>createPeriod(model.data,model.selectedPeriod,copy),`Mois préparé. Les montants réels sont à renseigner.${note}`);break;}
       case 'delete-period':if(await confirmAction(`Supprimer les revenus et dépenses de ${monYear()} ?`))mutate(()=>{model.data.periods=model.data.periods.filter(item=>item.date!==model.selectedPeriod);},'Mois supprimé.');break;
       case 'add-income':entryForm('income');break;
       case 'carry-budget':{
@@ -112,8 +112,6 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
           if(el.value.trim()===''||!Number.isFinite(value)||value<0)throw new Error('Saisissez un seuil positif ou nul.');
           mutate(()=>{model.data.marginThresholds={...marginThresholds(model.data),[field]:value};});return;
         }
-        if(el.id==='monthSelect'){selectPeriod(periodKey(model.selectedPeriod.slice(0,4),Number(el.value)));return;}
-        if(el.id==='yearSelect'){selectPeriod(periodKey(el.value,Number(model.selectedPeriod.slice(5))-1));return;}
         if(el.id==='fundingFilter'){model.fundingFilter=el.value;render();return;}
 
       }catch(error){showToast(error.message,true);render();}

@@ -238,7 +238,6 @@ wa-button.mini-icon:hover::part(button) { background: var(--color-surface-muted)
 wa-button.btn.primary:not(:defined) { background: var(--color-button); color: var(--color-button-text); }
 wa-button.btn.secondary:not(:defined) { background: var(--color-surface); color: var(--color-text); }
 wa-select::part(combobox),
-.period-actions wa-select::part(combobox),
 wa-select::part(listbox),
 wa-input.amount-control::part(base),
 wa-input.form-control::part(base),
@@ -278,4 +277,47 @@ wa-option[aria-selected="true"] { background-color: var(--color-surface-muted); 
 .margin-settings p { color: var(--color-text-secondary); font-size: 12px; }
 .margin-settings label { display: inline-flex; flex-direction: column; gap: 8px; margin: 8px 24px 8px 0; font-size: 12px; }
 .margin-settings input { min-height: 42px; max-width: 180px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
-.budget-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+
+/* Navigation mensuelle */
+.month-nav { position: relative; width: 360px; max-width: 100%; }
+.month-nav-bar, #periodChoices {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 2px 4px #153d2d06;
+}
+.month-nav button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--accent); font-size: 13px; font-weight: 550;
+}
+.month-nav button:hover:enabled, .month-nav button[aria-expanded="true"] { background: var(--surface-soft); }
+.month-nav-bar, .month-nav-pages, .month-nav-actions { display: flex; align-items: center; justify-content: space-between; }
+.month-nav-bar { padding: 2px; touch-action: pan-y pinch-zoom; }
+.month-nav-bar > button, .month-nav-pages button { min-width: 44px; }
+.month-nav-bar button[aria-expanded] { font-size: 15px; color: var(--text); font-weight: 650; }
+.month-nav-bar button[aria-expanded] svg { color: var(--accent); }
+.month-nav-bar span { height: 19px; width: 1px; background: var(--line); }
+.month-nav-bar button:first-child { margin-right: auto; }
+.month-nav-bar button:last-child { margin-left: auto; }
+.month-nav-actions button { font-size: 12px; }
+#periodChoices {
+  position: absolute; inset: 56px 0 auto; z-index: 5; padding: 10px;
+  box-shadow: 0 12px 32px #153d2d20; text-align: center;
+}
+.month-nav-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  padding-block: 6px 10px; border-bottom: 1px solid var(--line);
+}
+.month-nav-grid button { color: var(--text); padding: 0; }
+.month-nav-grid button[aria-pressed="true"], .month-nav-grid button[aria-pressed="true"]:hover:enabled {
+  background: var(--color-button); color: var(--color-button-text);
+}
+@media (max-width: 590px) {
+  .month-nav { width: 100%; }
+}
+@media (max-width: 360px) {
+  .month-nav button { padding-inline: 3px; gap: 4px; }
+  .month-nav-bar button[aria-expanded] { font-size: 13px; }
+  .month-nav-actions button, .month-nav-grid button { font-size: 11px; }
+}

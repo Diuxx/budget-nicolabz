@@ -33,9 +33,6 @@
 .section-heading { margin: 4px 0 14px; }
 .section-heading h1 { margin-bottom: 4px; font-size: clamp(23px, 1.9vw, 29px); }
 .section-heading p { font-size: 11px; line-height: 1.35; }
-.period-actions { flex-wrap: nowrap; gap: 6px; }
-.period-actions wa-select { width: 132px; }
-.period-actions #yearSelect { width: 90px; }
 .dashboard-grid { gap: var(--card-gap); grid-template-columns: 1.18fr .92fr 1.08fr; }
 .dashboard-grid > .panel { padding: var(--card-padding); min-height: 0; }
 .dashboard-grid .summary-panel { min-height: 180px; }
@@ -129,7 +126,6 @@ wa-button.mini-icon wa-icon { font-size: 12px; }
 wa-tooltip { --max-width: 240px; }
 wa-select { --wa-form-control-background-color: #1e2b29; --wa-form-control-border-color: #42534b; --wa-form-control-border-radius: 9px; --wa-form-control-padding-inline: 10px; }
 wa-select::part(combobox) { background: #22312d; color: var(--text); border: 1px solid var(--line); border-radius: 9px; min-height: 31px; font-size: 11px; }
-.period-actions wa-select::part(combobox) { border-radius: 999px; background: #25352f; }
 wa-select::part(listbox) { border: 1px solid #50695d; background: #1d2b28; border-radius: 10px; padding: 4px; }
 wa-select::part(display-input) { color: var(--text); font-size: 11px; }
 wa-select::part(expand-icon) { color: var(--sage); }
@@ -223,9 +219,6 @@ wa-input:not(:defined),wa-textarea:not(:defined),wa-dialog:not(:defined) { displ
   .top-nav wa-button.nav-link::part(button) { font-size: 11px; padding-inline: 9px; }
   .welcome-row { margin-bottom: 12px; gap: 10px; }
   .section-heading h1 { font-size: 24px; }
-  .period-actions { width: 100%; }
-  .period-actions wa-select { flex: 1; width: auto; min-width: 0; }
-  .period-actions #yearSelect { flex: 0 1 94px; }
   .dashboard-grid > .panel { padding: 12px; }
   .dashboard-grid .summary-panel { min-height: 166px; }
   .dashboard-grid .donut-panel,.dashboard-grid .activity-panel,.dashboard-grid .recent-panel { min-height: 0; }
