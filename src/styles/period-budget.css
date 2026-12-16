@@ -168,7 +168,6 @@ wa-dialog#modal { --width: min(570px,calc(100vw - 28px)); }
 @media(max-width:1190px){.period-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:880px){.overview-grid{grid-template-columns:1fr;}.project-overview{grid-template-columns:1fr;gap:16px;}.reference-grid{grid-template-columns:1fr;}.view-toolbar{gap:12px;}}
 @media(max-width:590px){.period-metrics{grid-template-columns:1fr;}.period-metric{padding:13px;}.metric-heading{margin-bottom:9px;}.period-empty{padding:22px 16px;margin:16px auto;}.period-empty h2{font-size:20px;}.modal-form .form-fields{grid-template-columns:1fr;}.year-bars{gap:4px;}.year-bar-month small{font-size:8px;}.account-summary-row{gap:8px;font-size:11px;}#fundingFilter{width:100%;}.view-toolbar>.inline-actions{width:100%;justify-content:space-between;}}
-@media(max-width:590px){.period-empty.budget-period-empty{padding:0;}}
 
 /* Extension 0.8.1 : ventilation par source et épargne annuelle, dans la grille compacte. */
 .filter-context { font-size: 10px; color: var(--muted); font-weight: 400; }
