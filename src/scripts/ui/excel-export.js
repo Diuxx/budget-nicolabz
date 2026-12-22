@@ -1,4 +1,4 @@
-import { validateData } from '../core/storage.js';
+import { validateData } from '../core/operations.js';
 import { MONTHS } from '../core/model.js';
 import { periodTotals } from '../core/period-model.js';
 
@@ -23,10 +23,10 @@ export async function createExcelBudget(data,ExcelJS,template){
     header.eachCell(cell=>{cell.style=structuredClone(headerStyle);});
     const periods=data.periods.filter(period=>period.date.startsWith(year));
     for(const [label,key] of [['Total revenus','income'],['Total dépenses','expenses'],['Total épargne','savings'],['Marge disponible','margin']]){
-      for(const field of ['planned','real']){
+      for(const field of ['all','cleared']){
         const values=Array(12).fill(null);
         for(const period of periods)values[Number(period.date.slice(5))-1]=periodTotals(data,period)[field][key];
-        const row=sheet.addRow(['Synthèse',label,'','',field==='planned'?'Prévu':'Réel',...values]);
+        const row=sheet.addRow(['Synthèse',label,'','',field==='all'?'Total':'Pointé',...values]);
         row.eachCell(cell=>{cell.font={bold:true};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F3F0'}};});
       }
     }
@@ -42,13 +42,13 @@ export async function createExcelBudget(data,ExcelJS,template){
         const identity=JSON.stringify([label,entry.name,entry.accountId,source,type,credit?.id]);
         const ordinal=seen.get(identity)||0;seen.set(identity,ordinal+1);
         const key=identity+ordinal;
-        if(!lines.has(key))lines.set(key,{label,name:entry.name,account:accountName(entry.accountId),source,planned:Array(12).fill(null),real:Array(12).fill(null)});
+        if(!lines.has(key))lines.set(key,{label,name:entry.name,account:accountName(entry.accountId),source,all:Array(12).fill(null),cleared:Array(12).fill(null)});
         const line=lines.get(key),month=Number(period.date.slice(5))-1;
-        line.planned[month]=entry.plannedAmount;line.real[month]=entry.realAmount;
+        line.all[month]=entry.amount;line.cleared[month]=entry.isCleared?'Oui':'Non';
       }
     }
     sheet.addRow([]);
-    for(const line of lines.values())for(const field of ['planned','real'])sheet.addRow([line.label,line.name,line.account,line.source,field==='planned'?'Prévu':'Réel',...line[field]]);
+    for(const line of lines.values())for(const field of ['all','cleared'])sheet.addRow([line.label,line.name,line.account,line.source,field==='all'?'Total':'Pointé',...line[field]]);
     for(let column=6;column<=17;column++)sheet.getColumn(column).numFmt='#,##0.00;[Red](#,##0.00);"-"';
     sheet.autoFilter={from:'A4',to:`Q${sheet.rowCount}`};
   }

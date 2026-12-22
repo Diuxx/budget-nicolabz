@@ -1,7 +1,7 @@
 import { confirmAction } from './alerts.js';
 import { renderIdentityProfile, parseIdentitySession } from './identity-profile.js';
 import { synchronizeIdentity, getIdentitySyncInfo } from '../services/identity-sync.js';
-import { saveData } from '../core/storage.js';
+import { saveData, STORAGE_KEY, normalizeImport } from '../core/operations.js';
 
 export function createIdentityController({model,connection,identityApi,syncChoiceDialog,render,showToast}){
   let identityError=null;
@@ -220,12 +220,12 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     const assertCurrent=()=>{
       if(isOffline())throw new Error('Connexion interrompue.');
       if(!connection.sessionState.authenticated||connection.sessionState.user?.id!==userId||!connection.sessionState.driveConnected||
-        localStorage.getItem('pecule:budget:v1')!==expectedLocal||JSON.stringify(model.data)!==expectedModel) {
+        localStorage.getItem(STORAGE_KEY)!==expectedLocal||JSON.stringify(model.data)!==expectedModel) {
         throw new Error('La session ou le budget local a changé. Rechargez la page avant de synchroniser.');
       }
     };
     try {
-      expectedLocal=localStorage.getItem('pecule:budget:v1');
+      expectedLocal=localStorage.getItem(STORAGE_KEY);
       expectedModel=JSON.stringify(model.data);
       const currentSession=parseIdentitySession(await identityApi.getSession());
       if(isOffline())throw new Error('Connexion interrompue.');
@@ -247,10 +247,10 @@ export function createIdentityController({model,connection,identityApi,syncChoic
         userId,
         mode,
         storage:localStorage,
-        getData:()=>model.data,
+        normalize:normalizeImport, getData:()=>model.data,
         localDataMissing:expectedLocal===null,
         assertCurrent,
-        setData:incoming=>{saveData(incoming);model.data=incoming;expectedLocal=localStorage.getItem('pecule:budget:v1');expectedModel=JSON.stringify(model.data);render();},
+        setData:incoming=>{saveData(incoming);model.data=incoming;expectedLocal=localStorage.getItem(STORAGE_KEY);expectedModel=JSON.stringify(model.data);render();},
         choose:requestSyncChoice,
       });
       const messages={

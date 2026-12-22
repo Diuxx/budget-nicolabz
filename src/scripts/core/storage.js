@@ -12,9 +12,9 @@ function list(items,label,check,max=1000){
   assert(Array.isArray(items)&&items.length<=max,`${label} : liste invalide.`);
   const ids=new Set();for(const item of items){assert(plain(item)&&text(item.id,120)&&!ids.has(item.id),`${label} : identifiant invalide ou dupliqué.`);ids.add(item.id);check(item);}
 }
-export function validateData(data) {
-  validateAgainstBudgetSchema(data);
-  assert(plain(data)&&data.version===BUDGET_SCHEMA.properties.version.const,'Sauvegarde de budget incompatible.');
+export function validateData(data, schema=BUDGET_SCHEMA) {
+  validateAgainstBudgetSchema(data,schema);
+  assert(plain(data)&&data.version===schema.properties.version.const,'Sauvegarde de budget incompatible.');
   if(data.marginThresholds)assert(data.marginThresholds.warning<data.marginThresholds.positive,'Le seuil vert doit être supérieur au seuil orange.');
   list(data.accounts,'Comptes',item=>assert(text(item.name)&&text(item.type),'Compte invalide.'));
   list(data.incomeTypes,'Types de revenu',item=>assert(text(item.name)&&typeof item.saving==='boolean','Type de revenu invalide.'));
@@ -28,6 +28,11 @@ export function validateData(data) {
     if (period.minMargin !== undefined) assert(number(period.minMargin), 'Ancienne marge minimale invalide.');
     const entry=item=>{
       assert(text(item.name)&&accountIds.has(item.accountId),'Libellé ou compte invalide.');
+      if(schema.properties.version.const===2){
+        assert(item.date===null||(validDate(item.date)&&item.date.startsWith(period.date+'-')),'La date doit appartenir au mois affiché.');
+        assert(!['plannedAmount','realAmount','plannedDate','realDate'].some(key=>Object.hasOwn(item,key)),'Opération au format mixte.');
+        return;
+      }
       assert(number(item.plannedAmount)&&(item.realAmount===null||number(item.realAmount)),'Montant prévu ou réel invalide.');
       for(const field of ['plannedDate','realDate'])assert(item[field]===null||(validDate(item[field])&&item[field].startsWith(period.date+'-')),'La date doit appartenir au mois affiché.');
     };
@@ -104,15 +109,16 @@ export function exportImportSchema(){downloadJSON(BUDGET_SCHEMA,'pecule-budget-v
 /** Efface les anciennes sauvegardes pour empêcher leur migration après une remise à zéro.
  * Ne jamais appeler localStorage.clear() : d'autres outils peuvent partager l'origine.
  */
-export function resetLocalData(storage=localStorage, empty=createEmptyBudget(), preservedAnchorKey=null) {
-  const clean=validateData(empty);
+export function resetLocalData(storage=localStorage, empty=createEmptyBudget(), preservedAnchorKey=null, schema=BUDGET_SCHEMA) {
+  const clean=validateData(empty,schema);
+  const activeKey=`pecule:budget:v${empty.version}`;
   const keys=[];
   for(let i=0;i<storage.length;i++){
     const key=storage.key(i);
-    if(key&&key!=='pecule:budget:v1'&&key!==preservedAnchorKey&&(key==='marge:budget:v4'||key.startsWith('marge:budget:')||key.startsWith('marge:backup:')||key.startsWith('marge:identity:anchor:v1:pecule:')||key.startsWith('marge:identity:anchor:v1:budget:')||key==='marge:selected-period'||key==='budget-personnel:v1'))keys.push(key);
+    if(key&&key!==activeKey&&key!==preservedAnchorKey&&((empty.version===2&&key===KEY)||key==='marge:budget:v4'||key.startsWith('marge:budget:')||key.startsWith('marge:backup:')||key.startsWith('marge:identity:anchor:v1:pecule:')||key.startsWith('marge:identity:anchor:v1:budget:')||key==='marge:selected-period'||key==='budget-personnel:v1'))keys.push(key);
   }
   // Écrire le budget vierge avant de supprimer les anciennes copies.
-  storage.setItem('pecule:budget:v1',JSON.stringify(clean));
+  storage.setItem(activeKey,JSON.stringify(clean));
   keys.forEach(key=>storage.removeItem(key));
   return clean;
 }

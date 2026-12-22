@@ -1,5 +1,4 @@
-import { loadData, saveData } from '../core/storage.js';
-import { createEmptyBudget } from '../core/period-model.js';
+import { loadData, saveData, createEmptyBudget } from '../core/operations.js';
 import { esc, btn } from './components.js';
 import { updateNotifications } from './alerts.js';
 

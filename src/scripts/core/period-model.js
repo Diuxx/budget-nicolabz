@@ -28,7 +28,8 @@ export function previousPeriod(data, date) {
 export function creditRepayments(data) {
   const totals=new Map();
   for(const period of data.periods)for(const expense of period.expenses){
-    if(expense.type==='credit'&&expense.realAmount!==null)totals.set(expense.projectId,(totals.get(expense.projectId)||0)+expense.realAmount);
+    const paid = data.version===2 ? (expense.isCleared ? expense.amount : 0) : expense.realAmount;
+    if(expense.type==='credit'&&paid)totals.set(expense.projectId,(totals.get(expense.projectId)||0)+paid);
   }
   for(const [id,total] of totals)totals.set(id,round(total));
   return totals;
@@ -49,7 +50,9 @@ export function createPeriod(data,date,copyPrevious=true) {
   const period=blankPeriod(date);
   if(copyPrevious&&previous){
     const incomeIds=new Map(previous.incomes.map(income=>[income.id,id()]));
-    const copy=item=>({...structuredClone(item),id:id(),realAmount:null,realDate:null,plannedDate:shiftEntryDate(item.plannedDate,date)});
+    const copy=item=>data.version===2
+      ? {...structuredClone(item),id:id(),date:shiftEntryDate(item.date,date),isCleared:false}
+      : ({...structuredClone(item),id:id(),realAmount:null,realDate:null,plannedDate:shiftEntryDate(item.plannedDate,date)});
     period.incomes=previous.incomes.map(income=>({...copy(income),id:incomeIds.get(income.id),deductedFromIncomeId:incomeIds.get(income.deductedFromIncomeId)??null}));
     const repayments=creditRepayments(data);
     const activeCredits=new Set(data.projects.filter(project=>project.type==='credit'&&creditProgress(project,repayments).remaining>0).map(project=>project.id));
@@ -63,7 +66,7 @@ export function shiftEntryDate(date,targetPeriod) {
   const day=Math.min(Number(date.slice(8)),new Date(year,month,0).getDate());
   return `${targetPeriod}-${String(day).padStart(2,'0')}`;
 }
-const amount=(item,field)=>Number(item[field])||0;
+const amount=(item,field)=>field==='cleared' ? (item.isCleared ? item.amount : 0) : Number(item[field])||0;
 const sum=(items,field)=>round(items.reduce((total,item)=>total+amount(item,field),0));
 export function incomeAvailable(period,incomeId,field='plannedAmount') {
   const income=period.incomes.find(item=>item.id===incomeId);
@@ -90,6 +93,7 @@ export function periodMetricEntries(data,period) {
 }
 export function periodTotals(data,period) {
   const empty={income:0,expenses:0,savings:0,outflow:0,margin:0};
+  if(!period&&data.version===2)return {all:{...empty},cleared:{...empty},recorded:0,entries:0};
   if(!period)return {planned:{...empty},real:{...empty},recorded:0,entries:0};
   const {income,expenses,savingsIncomes,savingsExpenses}=periodEntryGroups(data,period);
   const total=field=>{
@@ -100,6 +104,7 @@ export function periodTotals(data,period) {
     return {income:incomeTotal,expenses:expensesTotal,savings,outflow,margin:round(incomeTotal-outflow)};
   };
   const entries=[...period.incomes,...period.expenses];
+  if(data.version===2)return {all:total('amount'),cleared:total('cleared'),recorded:entries.filter(item=>item.isCleared).length,entries:entries.length};
   return {planned:total('plannedAmount'),real:total('realAmount'),recorded:entries.filter(item=>item.realAmount!==null).length,entries:entries.length};
 }
 export function annualPeriods(data,year) {

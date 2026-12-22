@@ -27,6 +27,7 @@ export async function generateServiceWorker(outputDir, vendorFiles) {
     'index.html',
     'manifest.json',
     'scripts/vendor/exceljs.min.js',
+    'nicolabz/icons/icons.svg', 'assets/schemas/pecule-budget-v2.schema.json','assets/schemas/pecule-modele-import-v2.json',
     'assets/schemas/pecule-budget-v1.schema.json',
     'assets/schemas/pecule-modele-import-v1.json',
     'assets/templates/pecule-budget-template.xlsx',

@@ -74,11 +74,11 @@ export const BUDGET_SCHEMA = {
 /** Validateur léger du sous-ensemble de JSON Schema réellement utilisé ci-dessus.
  * Aucun téléchargement/compilateur n'est nécessaire dans le navigateur.
  */
-export function validateAgainstBudgetSchema(value) {
+export function validateAgainstBudgetSchema(value, root=BUDGET_SCHEMA) {
   const validate = (schema, item, path) => {
     if (schema.$ref) {
       const key = schema.$ref.slice('#/$defs/'.length);
-      return validate(BUDGET_SCHEMA.$defs[key], item, path);
+      return validate(root.$defs[key], item, path);
     }
     if ('const' in schema && item !== schema.const) throw new Error(`${path} : valeur attendue ${schema.const}.`);
     if (schema.enum && !schema.enum.includes(item)) throw new Error(`${path} : valeur non autorisée.`);
@@ -109,6 +109,6 @@ export function validateAgainstBudgetSchema(value) {
       for (const [key, prop] of Object.entries(schema.properties ?? {})) if (Object.hasOwn(item, key)) validate(prop, item[key], `${path}.${key}`);
     }
   };
-  validate(BUDGET_SCHEMA, value, 'budget');
+  validate(root, value, 'budget');
   return value;
 }

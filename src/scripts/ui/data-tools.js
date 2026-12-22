@@ -1,6 +1,6 @@
 import { confirmAction } from './alerts.js';
 import { currentPeriodKey } from '../core/period-model.js';
-import { readImport, saveData } from '../core/storage.js';
+import { readImport, saveData, createEmptyBudget, schema, normalizeImport } from '../core/operations.js';
 import { resetBudget } from '../services/budget-reset.js';
 
 export function createDataTools({model,connection,identityApi,resetDialog,importInput,render,showToast,onDataChanged=()=>{}}){
@@ -32,7 +32,7 @@ export function createDataTools({model,connection,identityApi,resetDialog,import
     let syncAfterReset=false;
     try {
       const result=await resetBudget({
-        storage:localStorage,
+        storage:localStorage, blank:createEmptyBudget(), schema, normalize:normalizeImport,
         api:identityApi,
         userId:connection.sessionState.user?.id,
         resetDrive,
@@ -61,7 +61,7 @@ export function createDataTools({model,connection,identityApi,resetDialog,import
         if(connection.busy)throw new Error('Attendez la fin de la synchronisation.');
         // Keep a recovery copy before a user-requested replacement.
         if(!model.loadError)localStorage.setItem('marge:backup:before-import:v4',JSON.stringify(model.data));
-        saveData(incoming);model.data=incoming;model.loadError=null;connection.locallyModified=true;render();showToast('Budget importé et validé selon le patron JSON Pécule v1.');onDataChanged();
+        saveData(incoming);model.data=incoming;model.loadError=null;connection.locallyModified=true;render();showToast('Budget importé et validé selon le patron JSON Pécule v2.');onDataChanged();
       }catch(error){showToast(error.message,true);}finally{importInput.value='';}
   }
   return {openResetDialog,performFullReset,importBudget};

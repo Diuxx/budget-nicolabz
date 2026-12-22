@@ -12,7 +12,8 @@ export function assertCreditSelectable(data,projectId,currentProjectId){
 
 // Mutations en mémoire ; la validation et la sauvegarde restent gérées par l'appelant.
 export function saveBudgetEntry(current,kind,entry,values,p=current){
-    values.plannedDate||=null;values.realDate||=null;
+    if(Object.hasOwn(values,'amount'))values.date||=null;
+    else {values.plannedDate||=null;values.realDate||=null;}
     if(kind==='income')values.deductedFromIncomeId||=null;
     else {values.incomeId||=null;if(values.incomeId)values.accountId=p.incomes.find(item=>item.id===values.incomeId)?.accountId;}
     const collection=kind==='income'?current.incomes:current.expenses;

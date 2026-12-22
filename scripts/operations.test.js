@@ -1,0 +1,146 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createBudgetDemo,
+  createPeriod,
+  periodTotals,
+  shiftPeriod,
+  creditRepayments,
+} from '../src/scripts/core/period-model.js';
+import {
+  loadData,
+  normalizeImport,
+  validateData,
+  STORAGE_KEY,
+  schema,
+} from '../src/scripts/core/operations.js';
+import { synchronizeIdentity } from '../src/scripts/services/identity-sync.js';
+import { resetBudget } from '../src/scripts/services/budget-reset.js';
+import { createExcelBudget } from '../src/scripts/ui/excel-export.js';
+import ExcelJS from 'exceljs';
+import { readFile } from 'node:fs/promises';
+
+function memory() {
+  const map = new Map();
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => map.set(key, value),
+    removeItem: (key) => map.delete(key),
+    key: (i) => [...map.keys()][i],
+    get length() {
+      return map.size;
+    },
+  };
+}
+
+test('migration locale réversible, zéro pointé, dates et contrôle du format', () => {
+  const storage = memory(),
+    original = createBudgetDemo(),
+    p = original.periods[0];
+  Object.assign(p.expenses[0], {
+    realAmount: 0,
+    plannedDate: p.date + '-01',
+    realDate: p.date + '-02',
+  });
+  storage.setItem('pecule:budget:v1', JSON.stringify(original));
+  const data = loadData(storage),
+    e = data.periods[0].expenses[0];
+  assert.equal(e.amount, 0);
+  assert.equal(e.date, p.date + '-02');
+  assert.equal(e.isCleared, true);
+  assert.equal(data.periods[0].expenses[1].isCleared, false);
+  assert.equal(storage.getItem('pecule:budget:v1'), JSON.stringify(original));
+  assert.deepEqual(loadData(storage), data);
+  assert.deepEqual(normalizeImport(data), data);
+  for (const invalid of [
+    { amount: -1 },
+    { date: '2001-02-31' },
+    { isCleared: 1 },
+    { realAmount: 1 },
+  ]) {
+    const bad = structuredClone(data);
+    Object.assign(bad.periods[0].expenses[0], invalid);
+    assert.throws(() => validateData(bad));
+  }
+});
+test('le pointage affecte uniquement les mouvements confirmés, y compris les crédits', () => {
+  const data = normalizeImport(createBudgetDemo()),
+    p = data.periods[0],
+    e = p.expenses[0];
+  data.projects.push({
+    id: 'c',
+    name: 'Auto',
+    description: '',
+    saved: 0,
+    type: 'credit',
+    target: 10000,
+  });
+  Object.assign(e, { type: 'credit', projectId: 'c' });
+  const before = periodTotals(data, p);
+  assert.equal(creditRepayments(data).get('c'), e.amount);
+  e.isCleared = false;
+  const after = periodTotals(data, p);
+  assert.deepEqual(before.all, after.all);
+  assert.equal(after.cleared.margin - before.cleared.margin, e.amount);
+  assert.equal(creditRepayments(data).get('c') ?? 0, 0);
+  const next = createPeriod(data, shiftPeriod(p.date, 1));
+  validateData(data);
+  assert.ok(
+    [...next.incomes, ...next.expenses].every(
+      (item) => item.isCleared === false,
+    ),
+  );
+  assert.equal(next.expenses[0].amount, e.amount);
+  assert.equal(next.expenses[0].incomeId, next.incomes[0].id);
+});
+test('export Excel avec montant et pointage', async () => {
+  const data = normalizeImport(createBudgetDemo());
+  const workbook = await createExcelBudget(
+    data,
+    ExcelJS,
+    await readFile(
+      new URL(
+        '../src/assets/templates/pecule-budget-template.xlsx',
+        import.meta.url,
+      ),
+    ),
+  );
+  const rows = JSON.stringify(workbook.worksheets[0].getSheetValues());
+  assert.match(rows, /Pointé/);
+  assert.match(rows, /Oui/);
+  assert.doesNotMatch(rows, /Prévu|Réel/);
+});
+test('Drive simulé, lecture v1 et remise à zéro v2', async () => {
+  const storage = memory(),
+    old = createBudgetDemo(),
+    data = normalizeImport(old);
+  const api = {
+    appId: 'pecule',
+    readBudget: async () => ({ data: old, version: 4 }),
+    saveBudget: async (version, data) => {
+      assert.equal(data.version, 2);
+      return { version: version + 1 };
+    },
+  };
+  let loaded;
+  await synchronizeIdentity({
+    api,
+    userId: 'test',
+    storage,
+    normalize: normalizeImport,
+    localDataMissing: true,
+    getData: () => ({ ...data, periods: [] }),
+    setData: (value) => (loaded = value),
+  });
+  assert.deepEqual(loaded, data);
+  await resetBudget({
+    storage,
+    api,
+    userId: 'test',
+    resetDrive: true,
+    schema,
+    normalize: normalizeImport,
+    blank: { ...data, periods: [] },
+  });
+  assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).version, 2);
+});

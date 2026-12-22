@@ -46,9 +46,9 @@ export function decideIdentitySync({ anchor, remoteVersion, localDigest, remoteD
  * Appelle la même API que les autres applications nicolabz (namespace « pecule »).
  * Les fichiers Drive restent gérés par nodjs-google-auth, pas par Pécule.
  */
-export async function synchronizeIdentity({ api, userId, getData, setData, choose, storage, mode = 'auto', localDataMissing = false, assertCurrent = () => {} }) {
+export async function synchronizeIdentity({ api, userId, getData, setData, choose, storage, mode = 'auto', localDataMissing = false, normalize = normalizeImport, assertCurrent = () => {} }) {
   if (!userId) throw new Error('Une session Google valide est nécessaire.');
-  const localData = normalizeImport(getData());
+  const localData = normalize(getData());
   const localDigest = await digestData(localData);
   const remote = await api.readBudget();
   assertCurrent();
@@ -66,7 +66,7 @@ export async function synchronizeIdentity({ api, userId, getData, setData, choos
     return 'created';
   }
 
-  const remoteData = normalizeImport(remote.data);
+  const remoteData = normalize(remote.data);
   const remoteDigest = await digestData(remoteData);
   const anchor = readAnchor(storage, api.appId, userId);
   let decision = mode === 'auto' && localDataMissing && !anchor
@@ -106,7 +106,7 @@ export async function synchronizeIdentity({ api, userId, getData, setData, choos
 }
 
 /** Référence la nouvelle version distante après une remise à zéro volontaire. */
-export async function markIdentitySynced({ storage, appId, userId, version, data }) {
+export async function markIdentitySynced({ storage, appId, userId, version, data, normalize = normalizeImport }) {
   if (!userId || !Number.isSafeInteger(version) || version < 0) throw new Error('Référence Drive invalide.');
-  writeAnchor(storage, appId, userId, version, await digestData(normalizeImport(data)));
+  writeAnchor(storage, appId, userId, version, await digestData(normalize(data)));
 }
