@@ -347,6 +347,11 @@ dialog.op::backdrop {
 .op .danger {
   color: var(--color-error);
 }
+.op .grid > .panel:has(> .period-actions) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 728px);
+}
 .op .period-actions,
 .op .actions,
 .modal-footer {
