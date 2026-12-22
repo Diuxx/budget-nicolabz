@@ -155,58 +155,52 @@ URLs or cache remote requests.
 
 ## Budgeting
 
-Each month has independent income and expense entries with planned and actual
-amounts and dates. Browsing an absent month does not create data. Preparing a
-month copies the previous month's plans without actual amounts; copying a
-budget to an existing next month requires confirmation.
+The Eleventy dashboard shows income, expenses, savings and the amount left
+after all operations. Each entry has one amount, an optional date within the
+month and an independent clearing flag. Use the circle to confirm a movement
+against a statement. Use **Annuler** to undo it or tap the circle again.
+Clearing changes confirmed totals while keeping the monthly budget stable.
+Amounts reflect movements and exclude opening account balances.
 
-On the dashboard and in the annual view, each summary card emphasizes the
-planned amount until all entries affecting that card have actual amounts. It
-then emphasizes the actual amount, with the planned amount shown beneath it.
-Annual cards include only prepared months of the selected year.
+Select the label to edit, duplicate or delete an operation. Use **+** for
+income, expenses and savings. A funding source determines the expense account.
+Internal transfers are excluded from external income. The journal supports
+search, account, funding, category and status filters.
 
-Entries belong to accounts and can be linked to funding income. Internal
-transfers are excluded from external income totals. Annual savings by income
-type do not count savings expenses a second time. Actual balances are estimates
-from recorded entries, not bank balances.
+Browsing an empty month does not create data. Prepare it from the previous
+month or start empty. **Budget** can also copy the current month forward.
+An existing month is protected. Copies start uncleared and retain their
+funding links. Dates are capped at the last day of the destination month.
 
-Use the arrow on a subtotal row to collapse or expand its entries. Income,
-recorded expenses, and unrecorded expenses are controlled independently.
-The selection remains in effect while using the app, but resets on reload.
-Use the checkmark action **Pointer** to update the planned amount, actual amount,
-or note. An empty actual amount leaves the entry unrecorded; use **Reprendre le
-prévu dans le réel** to copy the planned amount. Its **Détails** button
-opens the full entry editor without saving; changes made in the quick form are
-carried over. On mobile, select the row or its label to open the quick form.
-`?` marks an actual amount that has not been entered. The income table hides
-the type and origin column, and the expense table hides category and funding.
-
-In **Projets**, a credit project stores the amount to repay separately from
-savings and financing objectives. In Budget, select **Crédit - [name]** as an
-expense type to link a repayment. Only actual amounts entered across all months
-count toward repayment; planned amounts do not. Existing entries remain editable
-after a credit is paid, but paid credits cannot be selected for new entries and
-are not carried forward when preparing a month. Linked expenses must be
-reassigned before deleting a credit or changing its type. Older app versions
-may not recognize credit projects or their linked expenses in a backup or
-synchronized budget.
+For savings, choose a project to add cleared contributions to the initial
+amount through the selected month. Do not include linked contributions in
+the initial amount. Clearing and reversing a credit installment updates the
+repayment total. Fully repaid credits are excluded from monthly copies.
 
 The app shell, theme, icons, components and tables use Nicolabz Design System
 `0770b8f`. Refresh the local copy from an adjacent checkout with
 `npm run sync:design-system`, then run `npm run check` and review the diff.
 
-On screens up to 590 px wide, the six main views appear in a fixed bottom
-bar. **Accueil** opens the dashboard. Open the avatar menu for **Paramètres**.
+On screens up to 590 px wide, the bottom bar shows four views and **Plus**.
+Open **Plus** for projects, accounts and settings.
 
 ## Backups, import, and reset
 
 Use **Paramètres → Données et sauvegardes** to export or import a JSON budget
 and download the template or validation schema. JSON is the complete,
-reimportable backup; the current format is Pécule v1, using monthly `YYYY-MM`
-periods. The template and schema are `pecule-modele-import-v1.json` and
-`pecule-budget-v1.schema.json`. Imports accept `.json` files up to 5 MiB and
+reimportable backup. Eleventy uses Pécule v2 with monthly `YYYY-MM`
+periods. The template and schema are `pecule-modele-import-v2.json` and
+`pecule-budget-v2.schema.json`. Imports accept `.json` files up to 5 MiB and
 validate the schema and business relationships before asking to replace local
 data.
+
+On first load, Eleventy reads a legacy document when v2 is absent and keeps
+the original browser key. An actual amount, including zero, takes precedence
+and marks the entry as cleared. Otherwise the planned amount is used. The
+actual date takes precedence when present. Export the original before testing
+across devices. V1 and v2 do not mirror subsequent edits. Angular cannot open
+v2. Test Angular with a different Drive account. Confirming a v2 upload can
+make the remote budget unreadable to older clients.
 
 Historical v1–v4 backups are converted to the current format. Older local data
 is preserved during migration, and a recovery copy is made before a successful

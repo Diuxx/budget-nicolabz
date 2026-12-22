@@ -32,18 +32,19 @@ export function createOperationForms({ model, presentation, controller }) {
   function filters(search) {
     const form = open(
       search ? 'Rechercher' : 'Filtrer les opérations',
-      `<label>Libellé<input type="search" name="query" value="${esc(model.query)}"></label>${select(
-        'kindFilter',
-        'Type',
-        [
-          { value: '', label: 'Tous' },
-          { value: 'expense', label: 'Dépenses' },
-          { value: 'income', label: 'Revenus et virements' },
-        ],
-        model.kindFilter,
-      )}${select('fundingFilter', 'Compte ou revenu', buildFundingFilters(model.data, period()), model.fundingFilter)}${select('categoryFilter', 'Catégorie de dépense', [{ value: '', label: 'Toutes' }, ...options(model.data.expenseCategories)], model.categoryFilter)}`,
+      `<label>Libellé<input type="search" name="query" value="${esc(model.query)}"></label>
+        ${select(
+          'kindFilter',
+          'Type',
+          [
+            { value: '', label: 'Tous' },
+            { value: 'expense', label: 'Dépenses' },
+            { value: 'income', label: 'Revenus et virements' },
+          ],
+          model.kindFilter,
+        )}${select('fundingFilter', 'Compte ou revenu', buildFundingFilters(model.data, period()), model.fundingFilter)}${select('categoryFilter', 'Catégorie de dépense', [{ value: '', label: 'Toutes' }, ...options(model.data.expenseCategories)], model.categoryFilter)}`,
       (values) => {
-        Object.assign(model, values);
+        Object.assign(model, values, { goalFilter: null });
         render();
       },
       'Appliquer',
@@ -52,7 +53,7 @@ export function createOperationForms({ model, presentation, controller }) {
     if (search) form.elements.query.focus();
   }
   function entryForm(kind, entry) {
-    const p = period();
+    let p = period();
     if (!p) throw new Error('Préparez le mois avant d’ajouter une opération.');
     const data = model.data;
     const types = [
@@ -118,7 +119,11 @@ export function createOperationForms({ model, presentation, controller }) {
       : '';
     const form = open(
       entry ? 'Modifier l’opération' : 'Nouvelle opération',
-      `<p>${monYear()}</p>${entry ? '' : select('operation', 'Type', types, kind)}<label>Libellé<input name="name" required maxlength="160" value="${esc(entry?.name)}"></label><label>Montant (€)<input name="amount" required inputmode="decimal" placeholder="0,00" value="${entry ? String(entry.amount).replace('.', ',') : ''}"></label><label>Date<input type="date" name="date" min="${p.date}-01" max="${p.date}-${last}" value="${entry ? entry.date || '' : p.date + '-' + day}"></label><label class="split">Opération pointée<input type="checkbox" name="isCleared" ${entry?.isCleared ? 'checked' : ''}></label>${select('accountId', 'Compte', options(data.accounts), entry?.accountId)}<div id="op-fields">${fields(kind)}</div><label>Note<textarea name="note" maxlength="1000" rows="2">${esc(entry?.note)}</textarea></label>${entry ? `<button type="button" data-close data-action="duplicate-${kind}" data-id="${esc(entry.id)}" class="link">Dupliquer sans pointage</button>` : ''}`,
+      `<p>${monYear()}</p>${entry ? '' : select('operation', 'Type', types, kind)}<label>Libellé<input name="name" required maxlength="160" value="${esc(entry?.name)}"></label>
+        <label>Montant (€)<input name="amount" required inputmode="decimal" placeholder="0,00" value="${entry ? String(entry.amount).replace('.', ',') : ''}"></label>
+        <label>Date<input type="date" name="date" min="${p.date}-01" max="${p.date}-${last}" value="${entry ? entry.date || '' : p.date + '-' + day}"></label><label class="split">Opération pointée<input type="checkbox" name="isCleared" ${entry?.isCleared ? 'checked' : ''}></label>
+        ${select('accountId', 'Compte', options(data.accounts), entry?.accountId)}<div id="op-fields">${fields(kind)}</div>
+        <label>Note<textarea name="note" maxlength="1000" rows="2">${esc(entry?.note)}</textarea></label>${entry ? `<button type="button" data-close data-action="duplicate-${kind}" data-id="${esc(entry.id)}" class="link">Dupliquer sans pointage</button>` : ''}`,
       (values) => {
         if (period() !== p) throw new Error('Le mois a changé. Rouvrez l’opération.');
         const type = values.operation || kind;
@@ -137,10 +142,16 @@ export function createOperationForms({ model, presentation, controller }) {
           values.type = 'credit';
           assertCreditSelectable(model.data, values.projectId, entry?.projectId);
         }
-        mutate(
-          () => saveBudgetEntry(p, type === 'income' ? 'income' : 'expense', entry, values),
-          'Opération enregistrée.',
-        );
+        try {
+          mutate(
+            () => saveBudgetEntry(p, type === 'income' ? 'income' : 'expense', entry, values),
+            'Opération enregistrée.',
+          );
+        } catch (error) {
+          // Failed writes restore a snapshot. Allow corrections against the restored month.
+          p = period();
+          throw error;
+        }
       },
       'Enregistrer',
       controls,

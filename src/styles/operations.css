@@ -790,3 +790,13 @@ dialog.op {
     gap: 7px;
   }
 }
+.op .hero h1.balance-positive::after {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #aee9bf;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-left: 10px;
+}

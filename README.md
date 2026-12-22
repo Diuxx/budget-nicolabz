@@ -5,7 +5,7 @@ income, expenses, savings, and projects. It runs locally in your browser.
 
 ## Features
 
-- Compare planned and actual amounts across monthly and annual views.
+- Track each operation once and mark it as cleared from the monthly ledger.
 - Organize entries by account, funding source, and category.
 - Import and export JSON backups or export a spreadsheet.
 - Optionally synchronize your budget with Google Drive.
@@ -24,7 +24,7 @@ npm --prefix frontend start
 ```
 
 Open [http://localhost:4200](http://localhost:4200). Each port has its own browser
-storage. Use a JSON backup to try an existing budget on another port.
+storage. The Angular preview still expects v1. Use a separate test account and a v1 backup. Eleventy writes v2.
 
 ## Eleventy quick start
 

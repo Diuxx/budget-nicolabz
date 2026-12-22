@@ -13,7 +13,7 @@ export function createApplicationController({model,connection,app,toastElement,v
       toastElement.append(button);
     }
     toastElement.className=`visible ${isError?'error':''}`;updateNotifications();clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toastElement.className='';updateNotifications();},5000);}
-  function mutate(change,message='Enregistré localement · Drive à synchroniser',undo){
+  function mutate(change,message='Enregistré sur cet appareil.',undo){
     if(model.loadError)throw new Error('Importez une sauvegarde valide avant de modifier le budget.');
     if(connection.busy)throw new Error('Attendez la fin de la synchronisation.');
     const previous=structuredClone(model.data);
