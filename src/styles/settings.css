@@ -1,0 +1,455 @@
+.preferences .pageTitle {
+  margin: 23px 0;
+}
+.preferences .pageTitle h1 {
+  font-size: 30px;
+  letter-spacing: -1.3px;
+  margin: 0;
+}
+.preferences .settings {
+  display: grid;
+  grid-template-columns: 1.24fr 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.preferences .settings .pad {
+  padding: 22px 24px;
+}
+.preferences .settings .panel {
+  margin: 0 0 18px;
+}
+.preferences .stack {
+  min-width: 0;
+}
+.preferences .nz-list-row {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 10px 0;
+  gap: 12px;
+  min-height: 58px;
+  border-radius: 0;
+  font-size: 14px;
+}
+.preferences .nz-list-row + .nz-list-row {
+  border-top: 1px solid var(--line);
+}
+.preferences .nz-list-row .txt {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preferences .txt small {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.preferences .nz-list-row > .i:last-child {
+  color: var(--muted);
+  width: 16px;
+}
+.preferences .nz-list-row > .i:first-child {
+  color: var(--color-accent);
+  margin: 0 5px;
+}
+.preferences .nz-list-row .badge {
+  height: 36px;
+  width: 36px;
+  border-radius: 11px;
+  color: color-mix(in srgb, var(--tone) 65%, var(--ink));
+  background: color-mix(in srgb, var(--tone) 19%, var(--paper));
+}
+.preferences .count {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.preferences .pill {
+  font-size: 11px;
+  border-radius: 20px;
+  padding: 4px 9px;
+  background: var(--tint);
+  color: var(--green);
+  font-weight: 600;
+}
+.preferences .nz-segmented-control {
+  display: flex;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--soft);
+  margin: 15px 0 7px;
+}
+.preferences .nz-segmented-control button {
+  flex: 1;
+  color: var(--muted);
+  min-height: 40px;
+}
+.preferences .nz-segmented-control [aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 5px #0001;
+}
+.preferences .nz-segmented-control b {
+  font-size: 11px;
+  border-radius: 15px;
+  padding: 2px 6px;
+  background: var(--line);
+}
+.preferences .nz-segmented-control [aria-pressed='true'] b {
+  color: var(--green);
+  background: var(--tint);
+}
+.preferences .settings .primary {
+  padding: 0 15px;
+}
+.preferences .sample {
+  border-radius: 15px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #153d32;
+  color: white;
+  margin: 15px 0 18px;
+  padding: 17px 19px;
+}
+.preferences .sample .land {
+  width: 63%;
+  height: 100%;
+}
+.preferences .sample small {
+  color: #dfefe6;
+  font-size: 12px;
+}
+.preferences .sample strong {
+  display: block;
+  font-size: 26px;
+  letter-spacing: -0.9px;
+  margin: 1px 0 6px;
+}
+.preferences .sample .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: white;
+  background: #ffffff1a;
+}
+.preferences .sample i,
+.preferences .legend i {
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--tone);
+  flex: none;
+}
+.preferences .legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 8px;
+  font-size: 12px;
+}
+.preferences .legend > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.preferences .legend span {
+  color: var(--muted);
+}
+.preferences .legend b {
+  font-weight: 600;
+}
+.preferences .drive {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 14px 0;
+  padding: 14px;
+  background: var(--soft);
+  border-radius: 14px;
+}
+.preferences .drive .txt {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+}
+.preferences .drive .i {
+  width: 24px;
+  height: 24px;
+  color: var(--green);
+}
+.preferences .drive button {
+  background: var(--paper);
+  font-size: 12px;
+}
+.preferences .setNav {
+  display: none;
+}
+.preferences .settings .compact {
+  margin: 0;
+  padding: 0 10px;
+}
+.preferences .settings .compact .i {
+  width: 15px;
+}
+.preferences .settings .danger {
+  color: var(--color-error);
+}
+.preferences .settings .subtitle {
+  margin: 6px 0 10px;
+}
+.preferences .settings .listhead {
+  gap: 4px;
+}
+.preferences .palette {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 8px 0;
+}
+.preferences .palette button {
+  padding: 0;
+  color: var(--muted);
+}
+.preferences .palette .on {
+  color: var(--green);
+  outline: 1px solid var(--green);
+}
+.preferences .sample input {
+  padding: 0;
+  min-height: 28px;
+  accent-color: #f1ce95;
+  cursor: pointer;
+}
+.preferences .pair {
+  display: flex;
+  gap: 12px;
+}
+.preferences .pair > * {
+  flex: 1;
+  min-width: 0;
+}
+.preferences .pair input {
+  font-size: 16px;
+}
+.preferences .feedback {
+  margin: 10px 0;
+}
+.preferences .feedback:empty {
+  display: none;
+}
+.preferences h2 {
+  overflow-wrap: anywhere;
+}
+.preferences .settings details summary,
+.preferences details summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.preferences .settings details summary:after,
+.preferences details summary:after {
+  content: '＋';
+  margin-left: auto;
+}
+.preferences .settings details[open] summary:after,
+.preferences details[open] summary:after {
+  content: '−';
+}
+.preferences .settings details {
+  border-top: 1px solid var(--line);
+}
+.preferences .settings .toolsRow {
+  margin-top: 5px;
+}
+.preferences .toolsRow .txt {
+  font-weight: 400;
+}
+.preferences .toolsRow .nz-list-row {
+  min-height: 51px;
+  font-size: 13px;
+}
+.preferences .mono {
+  padding: 12px;
+  background: var(--soft);
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.preferences .dialog-check {
+  min-height: 44px;
+}
+.preferences button:hover .txt {
+  color: var(--color-accent);
+}
+@media (max-width: 980px) {
+  .preferences .settings {
+    grid-template-columns: 1fr;
+  }
+  .preferences .settings .stack {
+    display: none;
+  }
+  .preferences .settings .stack.selected {
+    display: block;
+  }
+  .preferences .setNav {
+    display: flex;
+    gap: 7px;
+    margin: 0 0 14px;
+  }
+  .preferences .setNav button {
+    flex: 1;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 0 5px;
+    font-size: 13px;
+  }
+  .preferences .setNav .here {
+    background: #194c3d;
+    color: white;
+    border-color: #194c3d;
+  }
+  .preferences .pageTitle {
+    margin: 15px 0 14px;
+  }
+  .preferences .pageTitle h1 {
+    font-size: 25px;
+  }
+  .preferences .settings .pad {
+    padding: 15px;
+  }
+  .preferences .settings .primary {
+    padding: 0 12px;
+  }
+  .preferences .settings .nz-list-row {
+    font-size: 13px;
+    gap: 9px;
+  }
+  .preferences .nz-segmented-control button {
+    min-height: 44px;
+  }
+  .preferences .settings h2 {
+    font-size: 17px;
+  }
+  .preferences .settings .stack.selected.right .panel {
+    display: none;
+  }
+  .preferences .settings .stack.selected.right .panel.selected {
+    display: block;
+  }
+  .preferences .sample .land {
+    width: 60%;
+  }
+}
+@media (max-width: 365px) {
+  .preferences .settings .nz-list-row .badge {
+    display: grid;
+    width: 30px;
+    height: 32px;
+  }
+  .preferences .settings .pad {
+    padding: 12px;
+  }
+  .preferences .settings .primary {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .preferences .settings .legend {
+    grid-template-columns: 1fr;
+  }
+  .preferences .settings .drive {
+    padding: 10px;
+    gap: 8px;
+  }
+  .preferences .drive > .i {
+    display: none;
+  }
+  .preferences .settings .count {
+    font-size: 11px;
+  }
+  .preferences .nz-segmented-control button {
+    padding: 0 3px;
+  }
+  .preferences .settings .compact {
+    font-size: 12px;
+    padding: 0 4px;
+  }
+}
+
+.preferences .nz-accordion {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.preferences .nz-accordion summary,
+.preferences .nz-accordion > div {
+  padding: 0;
+}
+.preferences .nz-segmented-control {
+  border: none;
+  gap: 0;
+}
+.preferences .nz-list-row .badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.preferences .legend {
+  grid-template-columns: repeat(auto-fit, minmax(min(186px, 100%), 1fr));
+}
+.preferences .legend > div {
+  flex-wrap: wrap;
+}
+.preferences .sample .land {
+  height: 100%;
+  top: 0;
+  right: 0;
+  position: absolute;
+  z-index: -1;
+}
+.preferences .sample input {
+  background: none;
+  border: none;
+}
+.preferences .sample strong,
+.preferences .mono,
+.preferences .legend span {
+  overflow-wrap: anywhere;
+}
+.preferences button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.preferences .drive-panel .full,
+.preferences #driveMeta {
+  margin: 8px 0;
+}
+.preferences details summary::-webkit-details-marker {
+  display: none;
+}
+.preferences .sample .pill {
+  color: #fff;
+  background: #ffffff20;
+}
+.preferences .sample small {
+  color: #dfefe6;
+}
+.preferences .stack {
+  min-width: 0;
+}
+.preferences .txt {
+  min-width: 0;
+}
+.preferences .settings .drive {
+  flex-wrap: wrap;
+}
+.preferences .settings .drive .txt {
+  min-width: 92px;
+}
+.preferences .pageTitle {
+  padding: 0;
+}

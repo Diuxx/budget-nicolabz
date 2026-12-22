@@ -1,3 +1,4 @@
+import {createSettings} from './settings.js';
 import * as operations from '../core/operations.js';
 import { currentPeriodKey } from '../core/period-model.js';
 import { IdentityApi } from '../services/identity-api.js';
@@ -31,7 +32,7 @@ const views = {
   dashboard:budgetViews.renderDashboard, budget:budgetViews.renderBudget,
   analytics:budgetViews.renderAnalytics, transactions:budgetViews.renderTransactions,
   projects:managementViews.renderProjects, accounts:managementViews.renderAccounts,
-  settings:managementViews.renderSettings,
+  settings:()=>settings.view(),
 };
 // Le callback est exécuté après la composition, au premier rendu.
 const controller = createApplicationController({model,connection,views,
@@ -48,6 +49,7 @@ const budgetForms = createOperationForms({model,presentation,controller});
 const managementForms = createManagementForms({model,dialog,openForm:formDialog.openForm,mutate});
 const dataTools = createDataTools({operations,model,connection,identityApi,resetDialog,importInput,render,showToast,onDataChanged:()=>identity.scheduleAutomaticSync()});
 
+const settings=createSettings({model,controller,identity});
 controller.initialize();
 identity.startSessionTracking();
 document.addEventListener('wa-after-show',event=>{if(event.target.localName==='wa-dialog')updateNotifications(true);});

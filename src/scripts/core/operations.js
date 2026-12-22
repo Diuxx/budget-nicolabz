@@ -1,3 +1,4 @@
+import { REFERENCE_ICONS } from './references.js';
 import { round } from './model.js';
 import { BUDGET_SCHEMA } from './budget-schema.js';
 import { createEmptyBudget as defaults } from './period-model.js';
@@ -11,6 +12,9 @@ export const schema = structuredClone(BUDGET_SCHEMA);
 schema.$id = schema.$id.replace('v1', 'v2');
 schema.title = 'Pécule - Sauvegarde de budget v2';
 schema.properties.version.const = 2;
+for (const definition of [schema.$defs.incomeType, schema.$defs.category]) {
+  definition.properties.icon = { type: 'string', enum: REFERENCE_ICONS };
+}
 schema.$defs.expense.properties.projectId.description =
   'Crédit obligatoire pour les échéances, objectif facultatif pour les versements d’épargne.';
 for (const definition of [schema.$defs.income, schema.$defs.expense]) {

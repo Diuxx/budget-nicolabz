@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="./styles/compact.css">
   <link rel="stylesheet" href="./styles/period-budget.css">
   <link rel="stylesheet" href="./styles/operations.css">
+  <link rel="stylesheet" href="./styles/settings.css">
   <script type="module" src="./scripts/ui/app.js"></script>
   {% if eleventy.env.runMode == "build" %}
   <script type="module" src="./scripts/pwa/register.js"></script>
@@ -46,6 +47,7 @@
     <div id="toast" role="status" aria-live="polite"></div>
   </div>
   <input type="file" id="importInput" accept=".json,application/json" hidden>
+  <dialog class="op preferences" id="settings-dialog" aria-labelledby="settings-heading"></dialog>
   <dialog class="op" id="operations-dialog" aria-labelledby="op-title"></dialog>
   <dialog class="op" id="more-menu" aria-label="Plus">
     <form method="dialog"><div class="split"><h2>Plus</h2><button aria-label="Fermer">✕</button></div></form>

@@ -27,12 +27,31 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     const banner=document.querySelector('#offlineBanner');
     if(banner)banner.hidden=!isOffline();
   }
+  function driveSummary(reconnectRequired) {
+    if(isOffline())return 'Hors connexion';
+    if(identityChecking)return 'Vérification…';
+    if(identityError)return 'Service indisponible';
+    if(!connection.sessionState.authenticated)return 'Non connecté';
+    if(reconnectRequired)return 'Accès à renouveler';
+    if(!connection.sessionState.driveConnected)return 'Accès à autoriser';
+    if(connection.busy)return 'Synchronisation…';
+    if(syncFailed)return 'À synchroniser';
+    return connection.locallyModified?'Modifications locales':'Connecté';
+  }
+
   function updateDriveStatus() {
     const {authenticated,driveConnected}=connection.sessionState;
     const offline=isOffline();
     updateOfflineBanner();
     const driveReconnectRequired=authenticated&&driveReconnectUserId===connection.sessionState.user?.id;
     document.querySelectorAll('.drive-panel details').forEach(details=>{details.hidden=!(authenticated&&driveConnected);});
+    const summary=document.querySelector('#driveSummary');
+    if(summary){
+      summary.textContent=driveSummary(driveReconnectRequired);
+      const driveButton=document.querySelector('[data-setting="drive"]');
+      driveButton.textContent=authenticated||identityError||offline?'Gérer':'Connecter';
+      document.querySelector('#storageMode').textContent=driveConnected&&!offline?'Local + Drive':'Stockage local';
+    }
     const visible={
       'auth-login':!authenticated,
       'auth-drive':authenticated,
@@ -40,12 +59,15 @@ export function createIdentityController({model,connection,identityApi,syncChoic
       'drive-pull':authenticated&&driveConnected,
       'drive-push':authenticated&&driveConnected,
       'auth-logout':authenticated,
+      'auth-drive-disconnect':authenticated&&driveConnected,
     };
     document.querySelectorAll('.drive-panel [data-action]').forEach(button=>{
-      button.hidden=!visible[button.dataset.action];
+      const settingsDialog=button.closest('#settings-dialog');
+      const syncButton=settingsDialog&&button.dataset.action==='drive-sync';
+      button.hidden=syncButton?!(authenticated&&driveConnected):!visible[button.dataset.action];
       button.disabled=offline||identityChecking||connection.busy||(Boolean(identityError)&&button.dataset.action!=='drive-sync');
       if(button.dataset.action==='auth-drive')button.textContent=driveConnected||driveReconnectRequired?'Réautoriser Google Drive':'Autoriser Google Drive';
-      if(button.dataset.action==='drive-sync')button.textContent='Réessayer la synchronisation';
+      if(button.dataset.action==='drive-sync')button.textContent=syncFailed||identityError?'Réessayer la synchronisation':'Synchroniser';
     });
     const indicator=document.querySelector('#driveStatus');
     if (indicator) {
