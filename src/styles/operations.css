@@ -274,7 +274,6 @@
 }
 .op .link {
   color: var(--green);
-  padding: 0 2px;
 }
 .op .full {
   width: 100%;
@@ -348,14 +347,22 @@ dialog.op::backdrop {
 .op .danger {
   color: var(--color-error);
 }
+.op .period-actions,
+.op .actions,
+.modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.op .period-actions {
+  margin-top: var(--space-4);
+}
 .op .actions {
   position: sticky;
   bottom: -22px;
   background: var(--paper);
   padding: 12px 0;
-  display: flex;
-  gap: 5px;
-  justify-content: flex-end;
 }
 .op .actions > :first-child {
   margin-right: auto;
@@ -628,9 +635,6 @@ dialog.op::backdrop {
 .op .tabs button {
   min-height: 44px;
 }
-.op .actions {
-  flex-wrap: wrap;
-}
 .op label.split {
   min-height: 44px;
 }
@@ -864,9 +868,6 @@ dialog.op {
 }
 .modal-footer .button-secondary {
   color: var(--color-text);
-}
-.modal-footer {
-  flex-wrap: wrap;
 }
 wa-dialog#modal::part(dialog) {
   border-radius: 20px;

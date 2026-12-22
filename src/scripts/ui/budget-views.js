@@ -162,9 +162,16 @@ export function createBudgetViews({ model, presentation }) {
     if (view === 'analytics') content = analytics();
     else if (!p) {
       const prev = previousPeriod(model.data, model.selectedPeriod);
-      content = panel(
-        `<h2>Préparer ${monYear()}</h2><p>Ce mois n’a pas encore de budget.</p>${prev ? `<label class="row"><input type="checkbox" checked id="copyPrevious">Reprendre le mois précédent sans ses pointages</label>` : ''}<br>${btn('create-period', 'Préparer le mois', 'primary')} ${btn('import', 'Importer un JSON', 'link')}${model.data.periods.length ? '' : btn('demo', 'Essayer un exemple', 'link')}`,
-      );
+      content = panel(`
+        <h2>Préparer ${monYear()}</h2>
+        <p>Ce mois n’a pas encore de budget.</p>
+        ${prev ? '<label class="row"><input type="checkbox" checked id="copyPrevious">Reprendre le mois précédent sans ses pointages</label>' : ''}
+        <div class="period-actions">
+          ${model.data.periods.length ? '' : btn('demo', 'Essayer un exemple', 'link')}
+          ${btn('import', 'Importer un JSON', 'link')}
+          ${btn('create-period', 'Préparer le mois', 'primary')}
+        </div>
+      `);
     } else {
       const t = periodTotals(model.data, p);
       const archives = model.data.legacyTransactions.filter((a) => a.date?.startsWith(model.selectedPeriod));
