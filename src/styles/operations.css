@@ -20,7 +20,9 @@
   font: inherit;
   color: inherit;
 }
-.op button {
+.op button,
+.modal-footer .button,
+#app .button:not(.button-text, .button-danger) {
   border: none;
   background: none;
   cursor: pointer;
@@ -35,8 +37,9 @@
   border-radius: 12px;
   touch-action: manipulation;
 }
-.op button:hover {
-  background: var(--soft);
+.op button:hover,
+.modal-footer .button:hover {
+  background: var(--color-surface-muted);
 }
 .op button:active {
   opacity: 0.7;
@@ -69,11 +72,15 @@
   padding: 0;
 }
 .op .primary,
-.op .primary:hover {
+.op .primary:hover,
+.modal-footer .button-primary,
+#app .button.button-primary {
   color: white;
   background: #194c3d;
 }
-.op .primary:hover {
+.op .primary:hover,
+.modal-footer .button-primary:hover {
+  background: #194c3d;
   filter: brightness(1.15);
 }
 .op .border,
@@ -796,4 +803,96 @@ dialog.op {
   border-radius: 50%;
   vertical-align: middle;
   margin-left: 10px;
+}
+
+.op .management-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: stretch;
+  gap: 20px;
+}
+.op .management-grid .panel {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.op .management-grid .line {
+  margin: 7px 0;
+}
+.op .management-grid .line b {
+  max-width: 52%;
+  text-align: right;
+}
+.op .card-heading {
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+.op .card-heading h2 {
+  margin-bottom: 4px;
+}
+.op .card-tools {
+  display: flex;
+  flex: none;
+  margin: -6px -9px 0 0;
+}
+.op .card-tools button {
+  color: var(--muted);
+}
+.op .card-tools button.danger:hover {
+  color: var(--color-error);
+  background: var(--color-error-surface);
+}
+.op .management-grid .progress {
+  margin: 12px 0;
+}
+.op .management-grid .full {
+  margin-top: 16px;
+}
+.op .management-grid .full:hover {
+  background: var(--soft);
+}
+.op .management-grid .card-action {
+  margin-top: auto;
+}
+#app .button.button-secondary:not(.button-text, .button-danger) {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+#app .button.button-secondary:not(.button-text, .button-danger):hover {
+  background: var(--color-surface-muted);
+}
+.modal-footer .button-secondary {
+  color: var(--color-text);
+}
+.modal-footer {
+  flex-wrap: wrap;
+}
+wa-dialog#modal::part(dialog) {
+  border-radius: 20px;
+}
+@media (max-width: 600px) {
+  wa-dialog#modal {
+    --width: 100%;
+  }
+  wa-dialog#modal::part(dialog) {
+    margin: auto 0 0;
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+.op .management-summary {
+  margin-top: 16px;
+  padding: 0 12px;
+}
+.op .management-summary summary {
+  cursor: pointer;
+  line-height: 44px;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .op .management-grid {
+    gap: 14px;
+  }
 }

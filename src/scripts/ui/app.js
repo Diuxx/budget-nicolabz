@@ -26,7 +26,7 @@ const identityApi = new IdentityApi({baseUrl:IDENTITY_BASE_URL,appId:IDENTITY_AP
 
 const presentation = createBudgetPresentation(model);
 const budgetViews = createBudgetViews({model,presentation});
-const managementViews = createManagementViews({model,presentation,accountSummary:budgetViews.accountSummary});
+const managementViews = createManagementViews({model,presentation});
 const views = {
   dashboard:budgetViews.renderDashboard, budget:budgetViews.renderBudget,
   analytics:budgetViews.renderAnalytics, transactions:budgetViews.renderTransactions,

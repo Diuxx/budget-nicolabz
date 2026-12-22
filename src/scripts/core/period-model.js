@@ -25,11 +25,14 @@ export const getPeriod=(data,key)=>data.periods.find(period=>period.date===key);
 export function previousPeriod(data, date) {
   return date === '1000-01' ? null : getPeriod(data, shiftPeriod(date, -1));
 }
-export function creditRepayments(data) {
+export function creditRepayments(data,through) {
   const totals=new Map();
-  for(const period of data.periods)for(const expense of period.expenses){
-    const paid = data.version===2 ? (expense.isCleared ? expense.amount : 0) : expense.realAmount;
-    if(expense.type==='credit'&&paid)totals.set(expense.projectId,(totals.get(expense.projectId)||0)+paid);
+  for(const period of data.periods){
+    if(through && period.date>through)continue;
+    for(const expense of period.expenses){
+      const paid = data.version===2 ? (expense.isCleared ? expense.amount : 0) : expense.realAmount;
+      if(expense.type==='credit'&&paid)totals.set(expense.projectId,(totals.get(expense.projectId)||0)+paid);
+    }
   }
   for(const [id,total] of totals)totals.set(id,round(total));
   return totals;

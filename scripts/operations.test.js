@@ -184,3 +184,27 @@ test('le jeu de démonstration conserve les totaux de la maquette', async () => 
   assert.equal(totals.all.margin, 1340.8);
   assert.equal(totals.cleared.margin, 1653.19);
 });
+
+test('les soldes déduisent les virements internes une fois du compte source', async () => {
+  const { accountMovements } = await import('../src/scripts/core/operations.js');
+  const p = {
+    incomes: [
+      { id: 'salary', accountId: 'a', amount: 1000, isCleared: true },
+      { id: 'saving', accountId: 'b', amount: 200, deductedFromIncomeId: 'salary', isCleared: true },
+      { id: 'internal', accountId: 'a', amount: 30, deductedFromIncomeId: 'salary', isCleared: false },
+    ],
+    expenses: [{ accountId: 'a', amount: 100, isCleared: false }],
+  };
+  assert.deepEqual(accountMovements(p, 'a'), { all: 700, cleared: 800 });
+  assert.deepEqual(accountMovements(p, 'b'), { all: 200, cleared: 200 });
+  assert.deepEqual(accountMovements(null, 'a'), { all: 0, cleared: 0 });
+});
+test('les crédits respectent le mois sélectionné sans modifier le total global', () => {
+  const periods = ['2026-11', '2026-12'].map((date) => ({
+    date,
+    expenses: [{ type: 'credit', projectId: 'loan', amount: 150, isCleared: true }],
+  }));
+  const data = { version: 2, periods };
+  assert.equal(creditRepayments(data, '2026-11').get('loan'), 150);
+  assert.equal(creditRepayments(data).get('loan'), 300);
+});

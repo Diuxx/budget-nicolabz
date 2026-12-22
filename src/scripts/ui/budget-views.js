@@ -1,3 +1,12 @@
+import {
+  button as btn,
+  icon,
+  line,
+  panel,
+  progress,
+  monthBar,
+  formatAmount,
+} from './operation-components.js';
 import { MONTHS, round } from '../core/model.js';
 import { previousPeriod, periodTotals, incomeAvailable } from '../core/period-model.js';
 import { filterBudgetEntries } from '../core/budget-insights.js';
@@ -9,14 +18,7 @@ const land = `<svg class="land" aria-hidden="true" viewBox="0 0 400 210" preserv
 ${Array.from({ length: 26 }, (_, i) => `<path fill="#194e40" transform="translate(${174 + i * 9},${142 - i * 2.15}) scale(${0.45 + Math.sin(i * 12) * 0.17 + i * 0.017})" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>`).join('')}
 <path stroke="#dbede1" stroke-width="1.5" fill="none" d="M207 43q6-1 10 4q2-6 10-7m-39 15q5-1 7 3q2-4 7-5"/><path fill="url(#fade)" d="M0 0h400v210H0z"/><path fill="url(#mist)" d="M0 0h400v210H0z"/></svg>`;
 
-const icon = (k) => `<svg class="i" aria-hidden="true"><use href="./nicolabz/icons/icons.svg#${k}"/></svg>`;
-const btn = (a, t, c = '', label = '', attrs = '') =>
-  `<button type="button" class="${c}" data-action="${a}" ${label ? `aria-label="${esc(label)}"` : ''} ${attrs}>${t}</button>`;
 const sq = (a, i, t) => btn(a, icon(i), 'sq', t);
-const panel = (s) => `<section class="panel pad">${s}</section>`;
-const line = (label, value) => `<div class="split line"><span>${label}</span><b>${value}</b></div>`;
-const progress = (v, total) =>
-  `<div class="progress"><div style="width:${total ? Math.min(100, (v / total) * 100) : 0}%"></div></div>`;
 const colors = ['#609477', '#79afbd', '#dfa256', '#8896ca', '#b893bd', '#cb8888', '#9c9575', '#679ab6'];
 const symbols = {
   housing: 'house',
@@ -31,17 +33,9 @@ const symbols = {
 };
 const metrics = { income: 'Revenus', expenses: 'Dépenses', savings: 'Épargne' };
 const sum = (items) => round(items.reduce((v, r) => v + r.amount, 0));
-const price = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
-const cents = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 export function createBudgetViews({ model, presentation }) {
   const { period, monYear, activeMonthText, accountName, typeName, categoryName } = presentation;
-  const money = (n) =>
-    model.hidden ? '•••• €' : (Number.isInteger(round(n)) ? price : cents).format(round(n));
+  const money = (n) => formatAmount(n, model.hidden);
   const color = (cat) =>
     colors[
       Math.max(
@@ -137,24 +131,6 @@ export function createBudgetViews({ model, presentation }) {
         )}${line('Reste disponible', money(all.margin))}${sources ? `<details><summary>Disponibilité par revenu</summary>${sources}</details>` : ''}<br>${p.date !== '9999-12' ? btn('carry-budget', icon('copy') + ' Préparer le mois suivant', 'full border') : ''}${btn('delete-period', 'Supprimer le mois', 'full danger')}`,
     );
   }
-  function accountSummary(p) {
-    return `<div class="op">${model.data.accounts
-      .map((a) => {
-        const net = (cleared) => {
-          const matches = (r) => r.accountId === a.id && (!cleared || r.isCleared);
-          const transfers = p.incomes.filter(
-            (r) =>
-              p.incomes.some((i) => i.accountId === a.id && i.id === r.deductedFromIncomeId) &&
-              (!cleared || r.isCleared),
-          );
-          return sum(p.incomes.filter(matches)) - sum(p.expenses.filter(matches)) - sum(transfers);
-        };
-        return panel(
-          `<h3>${esc(a.name)}</h3>${line('Mouvements pointés', money(net(true)))}${line('Mouvements du mois', money(net(false)))}${btn('account-journal', 'Voir le journal', 'border full', '', `data-id="${esc(a.id)}"`)}`,
-        );
-      })
-      .join('')}<p>Hors soldes initiaux.</p></div>`;
-  }
   function analytics() {
     const year = model.selectedPeriod.slice(0, 4);
     const series = MONTHS.map((m, i) => {
@@ -181,7 +157,7 @@ export function createBudgetViews({ model, presentation }) {
   function render() {
     const p = period(),
       view = model.currentView;
-    const bar = `<div class="split bar">${activeMonthText()}${p ? btn('add-operation', icon('plus') + '<span class="desktop">Ajouter une opération</span>', 'primary add', 'Ajouter une opération') : ''}</div>`;
+    const bar = monthBar(activeMonthText(), p ? 'add-operation' : null, 'Ajouter une opération');
     let content;
     if (view === 'analytics') content = analytics();
     else if (!p) {
@@ -205,6 +181,5 @@ export function createBudgetViews({ model, presentation }) {
     renderAnalytics: render,
     renderTransactions: render,
     renderBudget: render,
-    accountSummary,
   };
 }

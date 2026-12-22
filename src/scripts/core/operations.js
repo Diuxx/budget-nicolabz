@@ -103,3 +103,24 @@ export function projectBalances(data, through) {
     saved: round(project.saved + (payments.get(project.id) ?? 0)),
   }));
 }
+
+export function accountMovements(period, accountId) {
+  const movements = { all: 0, cleared: 0 };
+  if (!period) return movements;
+  const sources = new Set(
+    period.incomes.filter((item) => item.accountId === accountId).map((item) => item.id),
+  );
+  function add(entry, value) {
+    movements.all += value;
+    if (entry.isCleared) movements.cleared += value;
+  }
+  for (const entry of period.incomes) {
+    if (entry.accountId === accountId) add(entry, entry.amount);
+    // An internal transfer also debits its funding account.
+    if (sources.has(entry.deductedFromIncomeId)) add(entry, -entry.amount);
+  }
+  for (const entry of period.expenses) {
+    if (entry.accountId === accountId) add(entry, -entry.amount);
+  }
+  return { all: round(movements.all), cleared: round(movements.cleared) };
+}
