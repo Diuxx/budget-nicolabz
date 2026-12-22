@@ -52,12 +52,7 @@ test('migration locale réversible, zéro pointé, dates et contrôle du format'
   assert.equal(storage.getItem('pecule:budget:v1'), JSON.stringify(original));
   assert.deepEqual(loadData(storage), data);
   assert.deepEqual(normalizeImport(data), data);
-  for (const invalid of [
-    { amount: -1 },
-    { date: '2001-02-31' },
-    { isCleared: 1 },
-    { realAmount: 1 },
-  ]) {
+  for (const invalid of [{ amount: -1 }, { date: '2001-02-31' }, { isCleared: 1 }, { realAmount: 1 }]) {
     const bad = structuredClone(data);
     Object.assign(bad.periods[0].expenses[0], invalid);
     assert.throws(() => validateData(bad));
@@ -85,11 +80,7 @@ test('le pointage affecte uniquement les mouvements confirmés, y compris les cr
   assert.equal(creditRepayments(data).get('c') ?? 0, 0);
   const next = createPeriod(data, shiftPeriod(p.date, 1));
   validateData(data);
-  assert.ok(
-    [...next.incomes, ...next.expenses].every(
-      (item) => item.isCleared === false,
-    ),
-  );
+  assert.ok([...next.incomes, ...next.expenses].every((item) => item.isCleared === false));
   assert.equal(next.expenses[0].amount, e.amount);
   assert.equal(next.expenses[0].incomeId, next.incomes[0].id);
 });
@@ -98,12 +89,7 @@ test('export Excel avec montant et pointage', async () => {
   const workbook = await createExcelBudget(
     data,
     ExcelJS,
-    await readFile(
-      new URL(
-        '../src/assets/templates/pecule-budget-template.xlsx',
-        import.meta.url,
-      ),
-    ),
+    await readFile(new URL('../src/assets/templates/pecule-budget-template.xlsx', import.meta.url)),
   );
   const rows = JSON.stringify(workbook.worksheets[0].getSheetValues());
   assert.match(rows, /Pointé/);
@@ -143,4 +129,58 @@ test('Drive simulé, lecture v1 et remise à zéro v2', async () => {
     blank: { ...data, periods: [] },
   });
   assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).version, 2);
+});
+
+test('les versements pointés sont ajoutés une fois, sans écraser l’apport', async () => {
+  const { projectBalances } = await import('../src/scripts/core/operations.js');
+  const data = normalizeImport(createBudgetDemo()),
+    p = data.periods[0],
+    entry = p.expenses[0];
+  data.projects.push({
+    id: 'goal',
+    name: 'Italie',
+    type: 'savings',
+    description: '',
+    saved: 100,
+    target: 2000,
+  });
+  Object.assign(entry, { type: 'savings', projectId: 'goal', amount: 200, isCleared: true });
+  validateData(data);
+  assert.equal(projectBalances(data, p.date).at(-1).saved, 300);
+  assert.equal(data.projects.at(-1).saved, 100);
+  entry.isCleared = false;
+  assert.equal(projectBalances(data, p.date).at(-1).saved, 100);
+});
+
+test('Drive v1 : une conversion refusée ne déclenche aucune écriture', async () => {
+  const storage = memory(),
+    old = createBudgetDemo(),
+    local = normalizeImport(old);
+  const api = {
+    appId: 'pecule',
+    readBudget: async () => ({ data: old, version: 4 }),
+    saveBudget: () => assert.fail('Écriture inattendue'),
+  };
+  const options = { api, userId: 'test', storage, normalize: normalizeImport, getData: () => local };
+  await synchronizeIdentity(options);
+  local.periods[0].expenses[0].amount += 10;
+  assert.equal(
+    await synchronizeIdentity({
+      ...options,
+      choose: ({ message }) => {
+        assert.match(message, /v2/);
+        return 'cancel';
+      },
+    }),
+    'cancel',
+  );
+});
+test('le jeu de démonstration conserve les totaux de la maquette', async () => {
+  const { operationDemo } = await import('../src/scripts/core/operations-demo.js');
+  const data = operationDemo(),
+    totals = periodTotals(data, data.periods[0]);
+  assert.equal(totals.entries, 12);
+  assert.equal(totals.recorded, 8);
+  assert.equal(totals.all.margin, 1340.8);
+  assert.equal(totals.cleared.margin, 1653.19);
 });

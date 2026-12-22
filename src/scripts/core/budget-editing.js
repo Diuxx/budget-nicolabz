@@ -18,7 +18,7 @@ export function saveBudgetEntry(current,kind,entry,values,p=current){
     else {values.incomeId||=null;if(values.incomeId)values.accountId=p.incomes.find(item=>item.id===values.incomeId)?.accountId;}
     const collection=kind==='income'?current.incomes:current.expenses;
     const next={...entry,...values,id:entry?.id||id()};
-    if(kind==='expense'&&next.type!=='credit')delete next.projectId;
+    if(kind==='expense'&&next.type!=='credit'&&!(next.type==='savings'&&next.projectId))delete next.projectId;
     const index=collection.findIndex(item=>item.id===next.id);if(index<0)collection.push(next);else collection[index]=next;
     if(kind==='income')for(const expense of current.expenses)if(expense.incomeId===next.id)expense.accountId=next.accountId;
 }

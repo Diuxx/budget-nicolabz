@@ -1,27 +1,20 @@
+import { round } from './model.js';
 import { BUDGET_SCHEMA } from './budget-schema.js';
 import { createEmptyBudget as defaults } from './period-model.js';
-import {
-  normalizeImport as readLegacy,
-  validateData as validate,
-  downloadJSON,
-} from './storage.js';
+import { normalizeImport as readLegacy, validateData as validate, downloadJSON } from './storage.js';
 
 export const STORAGE_KEY = 'pecule:budget:v2';
-const legacyKeys = [
-  'pecule:budget:v1',
-  'marge:budget:v4',
-  'marge:budget:v2',
-  'budget-personnel:v1',
-];
+const legacyKeys = ['pecule:budget:v1', 'marge:budget:v4', 'marge:budget:v2', 'budget-personnel:v1'];
 
 // The Angular preview keeps the v1 contract until its own migration.
 export const schema = structuredClone(BUDGET_SCHEMA);
 schema.$id = schema.$id.replace('v1', 'v2');
 schema.title = 'Pécule - Sauvegarde de budget v2';
 schema.properties.version.const = 2;
+schema.$defs.expense.properties.projectId.description =
+  'Crédit obligatoire pour les échéances, objectif facultatif pour les versements d’épargne.';
 for (const definition of [schema.$defs.income, schema.$defs.expense]) {
-  const { plannedAmount, realAmount, plannedDate, realDate, ...shared } =
-    definition.properties;
+  const { plannedAmount, realAmount, plannedDate, realDate, ...shared } = definition.properties;
   definition.properties = {
     ...shared,
     amount: plannedAmount,
@@ -35,13 +28,7 @@ for (const definition of [schema.$defs.income, schema.$defs.expense]) {
 export const validateData = (data) => validate(data, schema);
 export const createEmptyBudget = () => ({ ...defaults(), version: 2 });
 
-function convert({
-  plannedAmount,
-  realAmount,
-  plannedDate,
-  realDate,
-  ...other
-}) {
+function convert({ plannedAmount, realAmount, plannedDate, realDate, ...other }) {
   return {
     ...other,
     amount: realAmount ?? plannedAmount,
@@ -50,8 +37,7 @@ function convert({
   };
 }
 export function normalizeImport(input) {
-  if (input?.version === 2 && Array.isArray(input.periods))
-    return validateData(structuredClone(input));
+  if (input?.version === 2 && Array.isArray(input.periods)) return validateData(structuredClone(input));
   const budget = readLegacy(input);
   for (const period of budget.periods) {
     period.incomes = period.incomes.map(convert);
@@ -76,11 +62,7 @@ export function loadData(storage = localStorage) {
   return createEmptyBudget();
 }
 export async function readImport(file) {
-  if (
-    !file ||
-    file.size > 5 * 1024 * 1024 ||
-    !file.name.toLowerCase().endsWith('.json')
-  )
+  if (!file || file.size > 5 * 1024 * 1024 || !file.name.toLowerCase().endsWith('.json'))
     throw new Error('Choisissez un fichier JSON de moins de 5 Mo.');
   let input;
   try {
@@ -92,24 +74,32 @@ export async function readImport(file) {
 }
 export function exportOriginalBackup() {
   const raw =
-    legacyKeys
-      .map((key) => localStorage.getItem(key))
-      .find((value) => value !== null) ?? localStorage.getItem(STORAGE_KEY);
+    legacyKeys.map((key) => localStorage.getItem(key)).find((value) => value !== null) ??
+    localStorage.getItem(STORAGE_KEY);
   if (raw === null) throw new Error('Aucune sauvegarde disponible.');
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(
-    new Blob([raw], { type: 'application/json' }),
-  );
+  link.href = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
   link.download = 'pecule-original.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 export const exportData = (data) =>
-  downloadJSON(
-    validateData(data),
-    'pecule-budget-' + new Date().toISOString().slice(0, 10) + '.json',
-  );
-export const exportImportTemplate = () =>
-  downloadJSON(createEmptyBudget(), 'pecule-modele-import-v2.json');
-export const exportImportSchema = () =>
-  downloadJSON(schema, 'pecule-budget-v2.schema.json');
+  downloadJSON(validateData(data), 'pecule-budget-' + new Date().toISOString().slice(0, 10) + '.json');
+export const exportImportTemplate = () => downloadJSON(createEmptyBudget(), 'pecule-modele-import-v2.json');
+export const exportImportSchema = () => downloadJSON(schema, 'pecule-budget-v2.schema.json');
+
+// Derive progress from the ledger so undo, edits and deletion never mutate the starting amount.
+export function projectBalances(data, through) {
+  const payments = new Map();
+  for (const period of data.periods) {
+    if (period.date > through) continue;
+    for (const entry of period.expenses) {
+      if (entry.type !== 'savings' || !entry.isCleared || !entry.projectId) continue;
+      payments.set(entry.projectId, (payments.get(entry.projectId) ?? 0) + entry.amount);
+    }
+  }
+  return data.projects.map((project) => ({
+    ...project,
+    saved: round(project.saved + (payments.get(project.id) ?? 0)),
+  }));
+}

@@ -1,20 +1,22 @@
-import {normalizeImport} from '../core/operations.js';
+import { operationDemo } from '../core/operations-demo.js';
+import * as legacy from '../core/storage.js';
 import { bindMonthNavigation } from './month-navigation.js';
 import { confirmAction } from './alerts.js';
 import { marginThresholds } from '../core/margin-thresholds.js';
 import { exportExcel } from './excel-export.js';
 import { saveBudgetEntry, assertCreditSelectable, creditIsUsed } from '../core/budget-editing.js';
 import { periodLabel, shiftPeriod, getPeriod, previousPeriod, createPeriod, deleteIncome, createBudgetDemo } from '../core/period-model.js';
-import { exportData, exportOriginalBackup, exportImportTemplate, exportImportSchema } from '../core/operations.js';
+
 import { allowedViews } from './application-controller.js';
 
-export function bindApplicationEvents({model,presentation,controller,budgetForms,managementForms,dataTools,identity,dialog,resetDialog,importInput}){
+export function bindApplicationEvents({operations=legacy,formDialog,model,presentation,controller,budgetForms,managementForms,dataTools,identity,dialog,resetDialog,importInput}){
+  const {exportData,exportOriginalBackup,exportImportTemplate,exportImportSchema}=operations;
   const {period,monYear}=presentation;
   const {mutate,setView,selectPeriod,render,showToast}=controller;
   const {entryForm,filters}=budgetForms;
   const {projectForm,accountForm,referenceForm,deleteReference}=managementForms;
   function resetFilters(){
-    Object.assign(model,{fundingFilter:'all',kindFilter:'',categoryFilter:'',query:'',status:0});
+    Object.assign(model,{goalFilter:null,fundingFilter:'all',kindFilter:'',categoryFilter:'',query:'',status:0});
   }
   const {openResetDialog,performFullReset,importBudget}=dataTools;
   const {driveAction,startLogin,startDriveConsent,logout,disconnectDrive}=identity;
@@ -28,12 +30,13 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
       const entry=(kind==='income'?p?.incomes:p?.expenses)?.find(item=>item.id===key);
       if(!entry)throw new Error('Cette ligne est introuvable.');
       if(kind==='expense'&&entry.type==='credit')assertCreditSelectable(model.data,entry.projectId);
-      mutate(()=>saveBudgetEntry(p,kind,null,{...structuredClone(entry),isCleared:false}),'Opération dupliquée sans pointage.');
+      mutate(()=>saveBudgetEntry(p,kind,null,{...structuredClone(entry),...(model.data.version===2?{isCleared:false}:{realAmount:null,realDate:null})}),'Opération dupliquée sans pointage.');
       return;
     }
     if(action==='record-income'||action==='record-expense'){
       const item=(action==='record-income'?p?.incomes:p?.expenses)?.find(item=>item.id===key);
       if(!item)throw new Error('Opération introuvable.');
+      if(budgetForms.recordForm)return budgetForms.recordForm(action==='record-income'?'income':'expense',item);
       const cleared=!item.isCleared;
       mutate(()=>{item.isCleared=cleared;},cleared?'Opération pointée':'Pointage retiré',()=>{
         if(!model.data.periods.includes(p)||![...p.incomes,...p.expenses].includes(item)||item.isCleared!==cleared)
@@ -52,6 +55,7 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
       case 'add-operation':entryForm('expense');break;
       case 'filters':case 'search':filters(action==='search');break;
       case 'clear-filters':resetFilters();render();break;
+      case 'goal-journal':resetFilters();model.goalFilter=key;setView('transactions');break;
       case 'account-journal':resetFilters();model.fundingFilter='account:'+key;setView('transactions');break;
       case 'pending':resetFilters();model.status=1;setView('transactions');break;
       case 'chart':selectPeriod(target.dataset.period);break;
@@ -66,10 +70,12 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
         const nextDate=shiftPeriod(p.date,1);
         const existing=getPeriod(model.data,nextDate);
         const existingSnapshot=JSON.stringify(existing);
-        if(existing)throw new Error('Le mois suivant existe déjà. Aucun remplacement effectué.');
+        if(existing&&model.data.version===2)throw new Error('Le mois suivant existe déjà. Aucun remplacement effectué.');
+        if(existing&&!await confirmAction(`Remplacer le budget de ${periodLabel(nextDate)} ?`))break;
         mutate(()=>{
           if(period()!==p||JSON.stringify(getPeriod(model.data,nextDate))!==existingSnapshot)throw new Error('Le budget a changé. Relancez le report.');
 
+          if(existing)model.data.periods=model.data.periods.filter(item=>item.date!==nextDate);
           createPeriod(model.data,nextDate);
         },`Opérations reportées sur ${periodLabel(nextDate)}. Les pointages sont réinitialisés.${p.expenses.some(item=>item.type==='credit')?' Les crédits soldés ne sont pas reportés.':''}`);
         selectPeriod(nextDate);
@@ -78,6 +84,8 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
       case 'add-expense':entryForm('expense');break;
       case 'cancel-dialog':dialog.open=false;break;
 
+      case 'record-details':budgetForms.openRecordDetails?.();break;
+      case 'copy-planned-real':formDialog?.copyPlannedReal();break;
       case 'view-budget':setView('budget');break;
       case 'view-analytics':setView('analytics');break;
       case 'view-projects':setView('projects');break;
@@ -93,7 +101,7 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
       case 'delete-category':await deleteReference('category',key);break;
       case 'add-project':projectForm(null);break;
       case 'edit-project':projectForm(model.data.projects.find(item=>item.id===key));break;
-      case 'delete-project':if(creditIsUsed(model.data,key))throw new Error('Ce crédit est utilisé dans le budget. Modifiez les dépenses associées avant de le supprimer.');if(await confirmAction('Supprimer ce projet ?'))mutate(()=>{model.data.projects=model.data.projects.filter(item=>item.id!==key);});break;
+      case 'delete-project':if(model.data.periods.some(p=>p.expenses.some(e=>e.type==='savings'&&e.projectId===key)))throw new Error('Dissociez les versements avant de supprimer cet objectif.');if(creditIsUsed(model.data,key))throw new Error('Ce crédit est utilisé dans le budget. Modifiez les dépenses associées avant de le supprimer.');if(await confirmAction('Supprimer ce projet ?'))mutate(()=>{model.data.projects=model.data.projects.filter(item=>item.id!==key);});break;
       case 'export':exportData(model.data);break;
       case 'export-excel':await exportExcel(model.data);showToast('Fichier Excel exporté.');break;
       case 'import-template':exportImportTemplate();break;
@@ -103,7 +111,7 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
       case 'reset-confirm':void performFullReset();break;
       case 'export-original':exportOriginalBackup();break;
       case 'import':importInput.click();break;
-      case 'demo':if(await confirmAction('Remplacer le budget local par un exemple ? Exportez votre budget auparavant.'))mutate(()=>{model.data=normalizeImport(createBudgetDemo());model.selectedPeriod=model.data.periods[0].date;});break;
+      case 'demo':if(await confirmAction('Remplacer le budget local par un exemple ? Exportez votre budget auparavant.'))mutate(()=>{model.data=operations===legacy?createBudgetDemo():operationDemo();resetFilters();model.selectedPeriod=model.data.periods[0].date;});break;
       case 'drive-sync':void driveAction('auto');break;
       case 'drive-push':void driveAction('push');break;
       case 'drive-pull':void driveAction('pull');break;

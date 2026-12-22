@@ -10,13 +10,13 @@ export function createManagementForms({model,dialog,openForm,mutate}){
       {name:'type',label:'Type de projet',type:'select',value:project?.type||'savings',options:PROJECT_TYPES},
       {name:'description',label:'Description',type:'textarea',value:project?.description||'',required:false},
       {name:'target',label:'Montant cible du projet (€)',type:'number',value:project?.target??1000,min:0},
-      {name:'saved',label:'Épargne / apport déjà constitué (€)',type:'number',value:project?.saved??0,min:0},
+      {name:'saved',label:model.data.version===2?'Apport initial hors versements pointés (€)':'Épargne / apport déjà constitué (€)',type:'number',value:project?.saved??0,min:0},
       {name:'loanAmount',label:'Montant demandé au prêteur (€)',type:'number',value:project?.loanAmount??0,min:0,required:false},
       {name:'loanMonths',label:'Durée du prêt (mois entiers)',type:'number',value:project?.loanMonths??24,min:1,step:1,required:false},
       {name:'loanPayment',label:'Mensualité de crédit prévue (€)',type:'number',value:project?.loanPayment??0,min:0,required:false},
     ],value=>{
       saveProject(model.data,project,value);
-    },'Les montants du projet ne modifient pas le budget. Saisissez les versements ou mensualités prévus dans Budget.');
+    },model.data.version===2?'Les versements liés et pointés s’ajoutent automatiquement à l’apport initial.':'Les montants du projet ne modifient pas le budget.');
     const typeControl=dialog.querySelector('[name="type"]');
     const updateProjectFields=()=>{
       const credit=typeControl.value==='credit';

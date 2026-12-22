@@ -1,9 +1,9 @@
-import { validateData } from '../core/operations.js';
+import { normalizeImport } from '../core/operations.js';
 import { MONTHS } from '../core/model.js';
 import { periodTotals } from '../core/period-model.js';
 
 export async function createExcelBudget(data,ExcelJS,template){
-  validateData(data);
+  data=normalizeImport(data);
   if(!data.periods.length)throw new Error('Aucun mois à exporter.');
   const workbook=new ExcelJS.Workbook();
   const base=new ExcelJS.Workbook();

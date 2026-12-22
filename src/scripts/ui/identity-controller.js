@@ -1,9 +1,10 @@
 import { confirmAction } from './alerts.js';
 import { renderIdentityProfile, parseIdentitySession } from './identity-profile.js';
 import { synchronizeIdentity, getIdentitySyncInfo } from '../services/identity-sync.js';
-import { saveData, STORAGE_KEY, normalizeImport } from '../core/operations.js';
+import * as legacy from '../core/storage.js';
 
-export function createIdentityController({model,connection,identityApi,syncChoiceDialog,render,showToast}){
+export function createIdentityController({model,connection,identityApi,syncChoiceDialog,render,showToast,operations=legacy}){
+  const {saveData,normalizeImport,STORAGE_KEY='pecule:budget:v1'}=operations;
   let identityError=null;
   let identityChecking=true;
   let sessionRefreshPromise=null;

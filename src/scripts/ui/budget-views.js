@@ -50,15 +50,20 @@ export function createBudgetViews({ model, presentation }) {
       ) % colors.length
     ];
   function hero(all) {
-    return `<section class="hero">${land}${sq('hide-money', model.hidden ? 'eye-off' : 'eye', 'Masquer ou afficher les montants')}<small>Reste disponible en fin de mois</small><h1 class="${marginStatus(all.margin, model.data)}">${money(all.margin)}</h1><div class="split">${Object.entries(
+    return `<section class="hero">${land}${sq('hide-money', model.hidden ? 'eye-off' : 'eye', 'Masquer ou afficher les montants')}<small>Reste disponible en fin de mois</small><h1 class="balance-${marginStatus(all.margin, model.data)}">${money(all.margin)}</h1><div class="split">${Object.entries(
       metrics,
     )
       .map(([k, t]) => `<div><small>${t}</small><b>${money(all[k])}</b></div>`)
       .join('')}</div></section>`;
   }
   function tracking({ all, cleared, entries, recorded }) {
+    const pending = period();
+    const waiting = periodTotals(model.data, {
+      incomes: pending.incomes.filter((item) => !item.isCleared),
+      expenses: pending.expenses.filter((item) => !item.isCleared),
+    }).all;
     return panel(
-      `<div class="split"><h2>Pointage du mois</h2><b class="pos">${recorded} / ${entries}</b></div>${progress(recorded, entries)}${line('Solde des mouvements pointés', money(cleared.margin))}${line('Dépenses à pointer', money(all.expenses - cleared.expenses))}${line('Épargne à pointer', money(all.savings - cleared.savings))}${line('Revenus à pointer', money(all.income - cleared.income))}${btn('pending', `Voir les opérations à pointer ${icon('arrow-right')}`, 'full border')}`,
+      `<div class="split"><h2>Pointage du mois</h2><b class="pos">${recorded} / ${entries}</b></div>${progress(recorded, entries)}${line('Solde des mouvements pointés', money(cleared.margin))}${line('Dépenses à pointer', money(all.expenses - cleared.expenses))}${line('Épargne à pointer', money(waiting.savings))}${line('Revenus à pointer', money(all.income - cleared.income))}${btn('pending', `Voir les opérations à pointer ${icon('arrow-right')}`, 'full border')}`,
     );
   }
   function distribution(p) {
@@ -106,12 +111,13 @@ export function createBudgetViews({ model, presentation }) {
       ({ kind, item }) =>
         (!kindFilter || kindFilter === kind) &&
         (!categoryFilter || item.categoryId === categoryFilter) &&
+        (!model.goalFilter || item.projectId === model.goalFilter) &&
         item.name.toLowerCase().includes(query.toLowerCase()),
     );
     const shown = filtered
       .filter((r) => matchesStatus(r.item))
       .sort((a, b) => (b.item.date || '').localeCompare(a.item.date || ''));
-    const active = query || kindFilter || categoryFilter || fundingFilter !== 'all';
+    const active = model.goalFilter || query || kindFilter || categoryFilter || fundingFilter !== 'all';
     return panel(
       `<div class="split"><h2>${model.currentView === 'transactions' ? 'Journal' : 'Opérations'}</h2><div class="row">${sq('search', 'search', 'Rechercher une opération')}${sq('filters', 'filter', 'Filtrer les opérations')}</div></div>${active ? btn('clear-filters', `Effacer les filtres ${icon('x')}`, 'on full') : ''}${tabs(filtered.filter((r) => !r.item.isCleared).length)}${shown.map(entry).join('') || `<div class="empty">${!list.length && !active ? 'Ajoutez votre première opération.' : model.status === 1 && !active ? 'Tout est pointé !' : 'Aucune opération trouvée.'}<br>${btn('clear-filters', 'Voir toutes les opérations', 'link')}</div>`}`,
     );

@@ -73,13 +73,14 @@ export async function synchronizeIdentity({ api, userId, getData, setData, choos
     ? 'remote'
     : decideIdentitySync({ anchor, remoteVersion: remote.version, localDigest, remoteDigest, mode });
 
-  if (decision === 'conflict') {
+  const upgradesRemote = localData.version === 2 && remote.data.version !== 2;
+  if (decision === 'conflict' || (decision === 'local' && upgradesRemote)) {
     const message = mode === 'pull'
       ? 'Remplacer le budget enregistré dans ce navigateur par celui de Google Drive ?'
       : mode === 'push'
         ? 'Remplacer le budget Google Drive par les données de ce navigateur ?'
         : 'Les deux budgets diffèrent. Choisis la version à conserver (aucune fusion automatique).';
-    decision = await choose({ type: 'conflict', message });
+    decision = await choose({ type: 'conflict', message: message + (upgradesRemote ? ' Envoyer le budget local convertira Drive au format v2, incompatible avec les anciennes versions de Pécule.' : '') });
   }
 
   assertCurrent();

@@ -45,6 +45,8 @@ export function validateData(data, schema=BUDGET_SCHEMA) {
     }
     list(period.expenses,'Dépenses',item=>{
       entry(item);assert(['fixed','variable','savings','credit'].includes(item.type)&&categoryIds.has(item.categoryId),'Type ou catégorie de dépense invalide.');
+      if(data.version===2&&item.type==='savings'&&item.projectId)
+        assert(data.projects.some(project=>project.id===item.projectId&&project.type!=='credit'),'Objectif d’épargne introuvable.');
       if(item.type==='credit')assert(creditIds.has(item.projectId),'Crédit associé introuvable.');
       assert(typeof item.note==='string'&&item.note.length<=1000,'Note invalide.');
       assert(item.incomeId===null||(incomes.has(item.incomeId)&&incomes.get(item.incomeId).accountId===item.accountId),'Revenu de financement incompatible avec le compte.');

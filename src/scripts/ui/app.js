@@ -1,3 +1,4 @@
+import * as operations from '../core/operations.js';
 import { currentPeriodKey } from '../core/period-model.js';
 import { IdentityApi } from '../services/identity-api.js';
 import { IDENTITY_BASE_URL, IDENTITY_APP_ID } from '../config/identity.js';
@@ -6,7 +7,7 @@ import { createBudgetViews } from './budget-views.js';
 import { createManagementViews } from './management-views.js';
 import { createApplicationController } from './application-controller.js';
 import { createFormDialog } from './form-dialog.js';
-import { createBudgetForms } from './budget-forms.js';
+import { createOperationForms } from './operation-forms.js';
 import { createManagementForms } from './management-forms.js';
 import { createIdentityController } from './identity-controller.js';
 import { createDataTools } from './data-tools.js';
@@ -39,17 +40,17 @@ const controller = createApplicationController({model,connection,views,
   onDataChanged:()=>identity.scheduleAutomaticSync(),
 });
 const {render,showToast,mutate} = controller;
-const identity = createIdentityController({model,connection,identityApi,render,showToast,
+const identity = createIdentityController({operations,model,connection,identityApi,render,showToast,
   syncChoiceDialog:document.querySelector('#syncChoiceDialog'),
 });
 const formDialog = createFormDialog({dialog,mutate,showToast});
-const budgetForms = createBudgetForms({model,presentation,controller});
+const budgetForms = createOperationForms({model,presentation,controller});
 const managementForms = createManagementForms({model,dialog,openForm:formDialog.openForm,mutate});
-const dataTools = createDataTools({model,connection,identityApi,resetDialog,importInput,render,showToast,onDataChanged:()=>identity.scheduleAutomaticSync()});
+const dataTools = createDataTools({operations,model,connection,identityApi,resetDialog,importInput,render,showToast,onDataChanged:()=>identity.scheduleAutomaticSync()});
 
 controller.initialize();
 identity.startSessionTracking();
 document.addEventListener('wa-after-show',event=>{if(event.target.localName==='wa-dialog')updateNotifications(true);});
-bindApplicationEvents({model,presentation,controller,budgetForms,managementForms,
+bindApplicationEvents({operations,model,presentation,controller,budgetForms,managementForms,
   dataTools,identity,dialog,resetDialog,importInput,
 });
