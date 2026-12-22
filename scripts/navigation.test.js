@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Eleventy from '@11ty/eleventy';
 import { allowedViews } from '../src/scripts/ui/application-controller.js';
-import { createEmptyBudget } from '../src/scripts/core/period-model.js';
-import { createManagementViews } from '../src/scripts/ui/management-views.js';
+import { createEmptyBudget } from '../src/scripts/core/operations.js';
+import { createSettings } from '../src/scripts/ui/settings.js';
 
 test('main navigation covers the budget views and the profile links to settings', async () => {
   const pages = await new Eleventy().toJSON();
@@ -15,10 +15,36 @@ test('main navigation covers the budget views and the profile links to settings'
   assert.doesNotMatch(content, /data-action="(?:export|export-excel|import)"/);
 });
 
-test('settings expose both export formats and JSON import', () => {
-  const model = { data: createEmptyBudget() };
-  const settings = createManagementViews({ model, presentation: {} }).renderSettings();
-  for (const action of ['export', 'export-excel', 'import']) {
-    assert.ok(settings.includes(`data-action="${action}"`));
+test('settings dialogs offer JSON and Excel exports and JSON import', t => {
+  const dialog = { showModal() { this.open = true; } };
+  const handlers = {};
+  const document = {
+    querySelector: selector => selector === '#settings-dialog' ? dialog : null,
+    addEventListener(type, handler) { handlers[type] = handler; },
+  };
+  const globals = { document, localStorage: { getItem: () => null } };
+  for (const [key, value] of Object.entries(globals)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, key, previous);
+      else delete globalThis[key];
+    });
   }
+
+  const model = { data: createEmptyBudget() };
+  const settings = createSettings({ model, controller: {} }).view();
+  function openDialog(setting) {
+    assert.ok(settings.includes(`data-setting="${setting}"`));
+    const button = { dataset: { setting } };
+    dialog.open = false;
+    handlers.click({ target: { closest: selector => selector === '[data-setting]' ? button : null } });
+    assert.equal(dialog.open, true);
+    return dialog.innerHTML;
+  }
+
+  const exports = openDialog('exports');
+  assert.match(exports, /data-action="export"/);
+  assert.match(exports, /data-action="export-excel"/);
+  assert.match(openDialog('imports'), /data-action="import"/);
 });
