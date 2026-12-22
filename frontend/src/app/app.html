@@ -1,0 +1,103 @@
+<div class="nz-app-shell">
+  <div class="nz-app-decoration" aria-hidden="true">
+    <div class="nz-spectrum"><div class="nz-spectrum__shape"></div></div>
+  </div>
+
+  <header peculeHeader class="nz-header"></header>
+
+  <p class="offline-banner" id="offlineBanner" role="status" hidden>
+    Hors connexion · vos modifications restent sur cet appareil.
+  </p>
+  <main class="nz-main" id="app" tabindex="-1" aria-live="off">
+    @if (store.error()) {
+      <section class="panel period-empty">
+        <h1>La sauvegarde n’a pas pu être ouverte</h1>
+        <p>{{ store.error() }}</p>
+        <p>Vos données sont conservées. Importez une sauvegarde valide pour continuer.</p>
+        <div class="inline-actions">
+          <button class="button button-secondary" (click)="store.recover()">
+            Récupérer l’ancienne sauvegarde</button
+          ><button class="button button-primary" data-action="import">Importer un JSON</button>
+        </div>
+      </section>
+    } @else {
+      <router-outlet />
+    }
+  </main>
+  <footer class="nz-footer">
+    <span>Pécule / Vos projets prennent forme</span>
+    <span
+      >Données locales · Google Drive facultatif ·
+      <span id="offlineAvailability" role="status">Préparation hors connexion…</span></span
+    >
+  </footer>
+</div>
+<div id="notifications" popover="manual" hidden>
+  <section
+    id="confirmation"
+    class="inline-alert"
+    role="region"
+    aria-label="Confirmation requise"
+    hidden
+  ></section>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<input type="file" id="importInput" accept=".json,application/json" hidden />
+<pecule-editor />
+<wa-dialog id="syncChoiceDialog" label="Conflit de synchronisation" class="sync-choice-dialog">
+  <p id="syncChoiceText">Les données sont différentes.</p>
+  <div class="sync-choice-actions">
+    <button class="button button-secondary button-compact" type="button" data-sync-choice="cancel">
+      Annuler
+    </button>
+    <button class="button button-secondary button-compact" type="button" data-sync-choice="remote">
+      Garder Google Drive
+    </button>
+    <button
+      class="button button-primary button-compact button-danger"
+      type="button"
+      data-sync-choice="local"
+    >
+      Garder mon navigateur
+    </button>
+  </div>
+</wa-dialog>
+<wa-dialog id="resetDialog" label="Réinitialiser les données de Pécule" class="reset-dialog">
+  <p>
+    Cette opération supprime les budgets mensuels, comptes personnalisés, projets, archives et anciennes
+    sauvegardes locales. Elle ne conserve que les
+    <strong>types de revenus et catégories par défaut</strong>, avec un compte principal vierge.
+  </p>
+  <p>
+    <strong>Conseil :</strong> exportez votre budget avant de continuer. Cette suppression est
+    irréversible sans sauvegarde.
+  </p>
+  <wa-checkbox id="resetDriveChoice"
+    >Réinitialiser immédiatement ma sauvegarde Google Drive (si connecté)</wa-checkbox
+  >
+  <p class="reset-hint">
+    Sans cette option, le budget local vide sera synchronisé automatiquement si Drive est connecté. En
+    cas de conflit, choisissez la version à conserver.
+  </p>
+  <wa-input
+    id="resetConfirmation"
+    size="s"
+    label="Saisissez EFFACER pour confirmer"
+    autocomplete="off"
+    placeholder="EFFACER"
+  ></wa-input>
+  <div class="reset-actions">
+    <button class="button button-secondary button-compact" type="button" data-action="reset-cancel">
+      Annuler
+    </button>
+    <button
+      class="button button-primary button-compact button-danger"
+      id="confirmFullReset"
+      type="button"
+      data-action="reset-confirm"
+      disabled
+    >
+      Effacer les données
+    </button>
+  </div>
+</wa-dialog>

@@ -1,0 +1,157 @@
+<pecule-heading title="Paramètres" subtitle="Catégories, types de revenus et sauvegardes." />
+<section class="panel reference-panel margin-settings">
+  <h2>Couleurs des marges prévue et réelle</h2>
+  <p>Rouge sous 0 €. Neutre entre le seuil orange et le seuil vert.</p>
+  <label
+    >Orange jusqu’à (€)<input
+      type="number"
+      min="0"
+      step="0.01"
+      data-margin-threshold="warning"
+      [value]="thresholds().warning" /></label
+  ><label
+    >Vert à partir de (€)<input
+      type="number"
+      min="0.01"
+      step="0.01"
+      data-margin-threshold="positive"
+      [value]="thresholds().positive"
+  /></label>
+</section>
+<div class="reference-grid">
+  @for (g of groups(); track g.action) {
+    <section class="panel reference-panel">
+      <div class="panel-title">
+        <h2>{{ g.label }}</h2>
+        <span class="spacer"></span
+        ><button class="button button-primary" [attr.data-action]="'add-' + g.action">Ajouter</button>
+      </div>
+      @for (item of g.items; track item.id) {
+        <div class="reference-row">
+          <span>{{ item.name }}{{ item.saving ? ' · Épargne' : '' }}</span>
+          <div>
+            <pecule-action
+              [action]="'edit-' + g.action"
+              [item]="item.id"
+              icon="pencil"
+              [label]="'Modifier ' + item.name"
+            />
+            <pecule-action
+              [action]="'delete-' + g.action"
+              [item]="item.id"
+              icon="trash-2"
+              [label]="'Supprimer ' + item.name"
+            />
+          </div>
+        </div>
+      }
+    </section>
+  }
+</div>
+<div class="settings-layout">
+  <section class="panel tools-panel">
+    <div class="panel-title"><h2>Données et sauvegardes</h2></div>
+    <p>
+      Vos données sont enregistrées dans ce navigateur. Importez uniquement un fichier conforme au patron
+      JSON Pécule v1.
+    </p>
+    <div class="tool-buttons">
+      <button type="button" class="button button-primary button-compact" data-action="export">
+        Exporter en JSON
+      </button>
+      <button type="button" class="button button-secondary button-compact" data-action="export-excel">
+        Exporter en Excel
+      </button>
+      <button type="button" class="button button-secondary button-compact" data-action="import">
+        Importer un JSON</button
+      ><button
+        type="button"
+        class="button button-secondary button-compact"
+        data-action="import-template"
+      >
+        Télécharger le modèle JSON</button
+      ><button type="button" class="button button-secondary button-compact" data-action="import-schema">
+        Télécharger le schéma de validation
+      </button>
+      @if (store.data().migration) {
+        <button
+          type="button"
+          class="button button-secondary button-compact"
+          data-action="export-original"
+        >
+          Sauvegarde avant la refonte
+        </button>
+      }
+    </div>
+    <p class="help-note">
+      Le modèle contient un compte principal et les listes de référence par défaut. Le schéma définit les
+      champs autorisés et obligatoires, les règles de dates et les montants. Les liens entre comptes et
+      lignes sont contrôlés en plus à l'import.
+    </p>
+    @if (store.data().migration) {
+      <p class="help-note">
+        Les anciennes transactions sont conservées dans le Journal et les anciens soldes dans les
+        exports.
+      </p>
+    }
+    <div class="demo-tools">
+      <button
+        type="button"
+        class="button button-secondary button-compact button-text"
+        data-action="demo"
+      >
+        Charger un exemple
+      </button>
+    </div>
+    <section class="reset-tools">
+      <h3>Remise à zéro</h3>
+      <p>
+        Supprimer tous les budgets, comptes personnalisés, projets, archives et anciennes copies locales.
+        Seuls les types de revenus et les catégories par défaut ainsi qu'un compte principal sont
+        recréés.
+      </p>
+      <button
+        type="button"
+        class="button button-secondary button-compact button-danger"
+        data-action="reset-open"
+      >
+        Réinitialiser toutes mes données
+      </button>
+    </section>
+  </section>
+  <section class="panel tools-panel drive-panel">
+    <div class="panel-title"><h2>Google Drive · synchronisation</h2></div>
+    <div class="drive-status" id="driveStatus" role="status">Connexion non vérifiée</div>
+    <div class="drive-actions">
+      <button type="button" class="button button-secondary button-compact" data-action="auth-login">
+        Connexion Google</button
+      ><button type="button" class="button button-secondary button-compact" data-action="auth-drive">
+        Autoriser Google Drive</button
+      ><button type="button" class="button button-primary button-compact" data-action="drive-sync">
+        Synchroniser</button
+      ><button
+        type="button"
+        class="button button-secondary button-compact button-text"
+        data-action="auth-logout"
+      >
+        Déconnexion
+      </button>
+    </div>
+    <p class="help-note">
+      Synchroniser compare les deux versions et envoie ou récupère les changements. En cas de conflit,
+      vous choisissez la version à conserver.
+    </p>
+    <details>
+      <summary>Remplacement manuel du budget</summary>
+      <p class="help-note">Ces actions remplacent intégralement une version après confirmation.</p>
+      <div class="drive-actions">
+        <button type="button" class="button button-secondary button-compact" data-action="drive-pull">
+          Remplacer ce navigateur par Drive</button
+        ><button type="button" class="button button-secondary button-compact" data-action="drive-push">
+          Remplacer Drive par ce navigateur
+        </button>
+      </div>
+    </details>
+    <p class="drive-meta" id="driveMeta"></p>
+  </section>
+</div>

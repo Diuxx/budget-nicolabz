@@ -1,0 +1,4 @@
+.angular/
+.generated/
+test-results/
+playwright-report/

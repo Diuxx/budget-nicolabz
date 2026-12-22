@@ -34,6 +34,10 @@ self.addEventListener('activate', event => {
 function resolvePublicUrl(request) {
   if (request.method !== 'GET' || request.cache === 'no-store' || request.headers.has('Authorization')) return null;
   const url = new URL(request.url);
+  if (RELEASE.angular && request.mode === 'navigate' && url.href.startsWith(scope)) {
+    const route = (url.origin + url.pathname).slice(scope.length);
+    if (/^(dashboard|accounts|projects|settings|transactions|budget(\/\d{4}-\d{2})?|analytics(\/\d{4})?)\/?$/.test(route)) return indexUrl;
+  }
   // OAuth returns may include a query parameter; always serve the same public shell.
   if (request.mode === 'navigate' && (url.origin + url.pathname === scope || url.origin + url.pathname === indexUrl)) {
     return indexUrl;

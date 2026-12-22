@@ -9,6 +9,7 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ 'src/manifest.json': 'manifest.json' });
   eleventyConfig.addPassthroughCopy({ 'src/nicolabz-design-system': 'nicolabz' });
   eleventyConfig.ignores.add('scripts/**');
+  eleventyConfig.ignores.add('frontend/**');
   let vendorFiles = [];
   eleventyConfig.on('eleventy.before', async ({ directories, outputMode }) => {
     if (outputMode === 'fs') vendorFiles = await buildWebAwesome(directories.output);

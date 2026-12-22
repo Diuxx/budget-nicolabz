@@ -1,0 +1,81 @@
+<pecule-heading
+  title="Vue annuelle"
+  [subtitle]="count() + ' mois préparés en ' + year() + '. Les mois absents ne sont pas comptabilisés.'"
+  [monthly]="true"
+/>
+<pecule-metrics [annual]="true" />
+<section class="panel overview-panel">
+  <div class="panel-title"><h2>Revenus et sorties prévus</h2></div>
+  <div class="year-chart-legend">
+    <span><i class="year-bar-income"></i>Revenus</span
+    ><span><i class="year-bar-expenses"></i>Dépenses</span
+    ><span><i class="year-bar-savings"></i>Épargne</span><span>Échelle : {{ money(max()) }}</span>
+  </div>
+  <div class="year-bars">
+    @for (m of months(); track m.date) {
+      <button class="year-bar-month" [routerLink]="['/budget', m.date]" [attr.aria-label]="m.label">
+        <span class="year-bar-track" aria-hidden="true">
+          @if (m.period) {
+            <span class="year-bar-income" [style.height.%]="(m.planned.income / max()) * 100"></span>
+            <span class="year-bar-outflow" [style.height.%]="(m.planned.outflow / max()) * 100">
+              <span
+                class="year-bar-savings"
+                [style.height.%]="m.planned.outflow ? (m.planned.savings / m.planned.outflow) * 100 : 0"
+              ></span>
+              <span
+                class="year-bar-expenses"
+                [style.height.%]="m.planned.outflow ? (m.planned.expenses / m.planned.outflow) * 100 : 0"
+              ></span
+            ></span>
+          } @else {
+            <span class="year-bar-missing">-</span>
+          }</span
+        ><small>{{ m.name.slice(0, 3) }}</small
+        ><span class="year-bar-tooltip" aria-hidden="true">{{ m.label }}</span>
+      </button>
+    }
+  </div>
+  <p class="help-note">
+    Par mois : revenus à gauche, dépenses et épargne empilées à droite. Survolez ou sélectionnez un mois
+    au clavier pour les montants ; cliquez pour ouvrir son budget.
+  </p>
+</section>
+<section class="panel ledger-panel">
+  <div class="panel-title"><h2>Détail des mois</h2></div>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Mois</th>
+          <th>Revenus prévus</th>
+          <th>Sorties prévues</th>
+          <th>Marge prévue</th>
+          <th>Marge réelle saisie</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of months(); track m.date) {
+          <tr>
+            <th>
+              <a class="month-link" [routerLink]="['/budget', m.date]">{{ m.name }}</a>
+            </th>
+            @if (m.period) {
+              <td>{{ money(m.planned.income) }}</td>
+              <td>{{ money(m.planned.outflow) }}</td>
+              <td>
+                <strong [class]="status(m.planned.margin)">{{ money(m.planned.margin) }}</strong>
+              </td>
+              <td>
+                <strong [class]="status(m.real.margin)">{{ money(m.real.margin) }}</strong><small
+                  >{{ m.recorded }}/{{ m.entries }} lignes</small
+                >
+              </td>
+            } @else {
+              <td colspan="4" class="muted">Mois à préparer</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

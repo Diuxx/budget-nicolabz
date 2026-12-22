@@ -96,7 +96,7 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
   }
     document.addEventListener('click',event=>{try{
       const link=event.target.closest('[data-view]');
-      if(link){
+      if(link && !controller.router){
         if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
         event.preventDefault();
         setView(link.dataset.view);
@@ -126,5 +126,5 @@ export function bindApplicationEvents({model,presentation,controller,budgetForms
       resetDialog.querySelector('#confirmFullReset').disabled=event.target.value.trim()!=='EFFACER';
     });
     importInput.addEventListener('change',importBudget);
-    window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(allowedViews.has(view)){model.currentView=view;render();}});
+    if(!controller.router) window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(allowedViews.has(view)){model.currentView=view;render();}});
 }
