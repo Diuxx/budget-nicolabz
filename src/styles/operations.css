@@ -544,8 +544,6 @@ dialog.op::backdrop {
   width: 100%;
 }
 .nz-app-shell .nz-header {
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
   padding: 12px 14px;
 }
 .nz-main#app {
@@ -703,11 +701,6 @@ dialog.op {
 .nz-app-shell > .nz-header {
   max-width: 1168px;
 }
-.nz-app-shell .nz-top-nav {
-  background: var(--surface);
-  border: 0;
-  box-shadow: none;
-}
 .nz-app-shell .nz-top-nav .nz-nav-link.active {
   background: var(--color-success-surface);
   color: var(--accent);
@@ -748,6 +741,10 @@ dialog.op {
   margin-inline: auto;
 }
 @media (max-width: 590px) {
+  .nz-app-shell .nz-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
   .nz-app-shell .nz-top-nav {
     border-top: 1px solid var(--line);
   }
