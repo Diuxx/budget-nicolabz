@@ -18,6 +18,5 @@ export function createFormDialog({dialog,mutate,showToast}){
       try{mutate(()=>onSave(values));dialog.open=false;}catch(error){showToast(error.message,true);}
     });
   }
-  function copyPlannedReal(){for(const [from,to] of [['plannedAmount','realAmount'],['plannedDate','realDate']]){const source=dialog.querySelector(`[name="${from}"]`),target=dialog.querySelector(`[name="${to}"]`);if(source&&target)target.value=source.value;}}
-  return {openForm,copyPlannedReal};
+  return {openForm};
 }

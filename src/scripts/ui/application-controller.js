@@ -6,13 +6,19 @@ export const allowedViews=new Set(['dashboard','budget','analytics','transaction
 
 export function createApplicationController({model,connection,app,toastElement,views,onRendered,onDataChanged=()=>{}}){
   let toastTimer;
-  function showToast(message,isError=false){toastElement.textContent=message;toastElement.className=`visible ${isError?'error':''}`;updateNotifications();clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toastElement.className='';updateNotifications();},5000);}
-  function mutate(change,message='Enregistré localement · Drive à synchroniser'){
+  function showToast(message,isError=false,undo){toastElement.textContent=message;if(undo){
+      const button=document.createElement('button');
+      button.type='button';button.textContent='Annuler';
+      button.onclick=()=>{try{undo();}catch(error){showToast(error.message,true);}};
+      toastElement.append(button);
+    }
+    toastElement.className=`visible ${isError?'error':''}`;updateNotifications();clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toastElement.className='';updateNotifications();},5000);}
+  function mutate(change,message='Enregistré localement · Drive à synchroniser',undo){
     if(model.loadError)throw new Error('Importez une sauvegarde valide avant de modifier le budget.');
     if(connection.busy)throw new Error('Attendez la fin de la synchronisation.');
     const previous=structuredClone(model.data);
     try{change();saveData(model.data);}catch(error){model.data=previous;throw error;}
-    connection.locallyModified=true;render();showToast(message);onDataChanged();
+    connection.locallyModified=true;render();showToast(message,false,undo);onDataChanged();
   }
   function setView(view){if(!allowedViews.has(view))return;model.currentView=view;location.hash=view;render();window.scrollTo({top:0,behavior:'smooth'});}
   function selectPeriod(key,view){

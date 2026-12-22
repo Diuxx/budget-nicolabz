@@ -1,136 +1,204 @@
+import { MONTHS, round } from '../core/model.js';
+import { previousPeriod, periodTotals, incomeAvailable } from '../core/period-model.js';
+import { filterBudgetEntries } from '../core/budget-insights.js';
 import { marginStatus } from '../core/margin-thresholds.js';
-import { MONTHS, euro, round, projectProgress } from '../core/model.js';
-import { previousPeriod, periodLabel, periodTotals, periodMetricEntries, annualPeriods, incomeAvailable, creditRepayments, creditProgress } from '../core/period-model.js';
-import { buildFundingFilters, filterBudgetEntries, annualSavingsByType, fundingBalances } from '../core/budget-insights.js';
-import { icon, esc, titleRow, btn, actionIcon, formatDate, optionHtml } from './components.js';
+import { esc, formatDate } from './components.js';
+const land = `<svg class="land" aria-hidden="true" viewBox="0 0 400 210" preserveAspectRatio="none">
+<defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#153d32" stop-opacity="0"/><stop offset="0.52" stop-color="#153d32" stop-opacity="0.25"/><stop offset=".76" stop-color="#153d32" stop-opacity=".9"/><stop offset="1" stop-color="#153d32"/></linearGradient><linearGradient id="fade"><stop stop-color="#153d32"/><stop offset=".58" stop-color="#153d32" stop-opacity="0"/></linearGradient></defs>
+<ellipse class="sun" cx="284" cy="68" rx="26" ry="31" fill="#ffca87"/><path fill="#79a695" d="M0 112 Q95 29 191 80 T400 45V210H0"/><path fill="#51917c" d="M0 100 Q145 138 268 85 T400 57V210H0"/><path fill="#317661" d="M0 94 Q99 46 226 105 T400 90V210H0"/><path fill="#245e4a" d="M0 153 Q160 157 270 119 T400 82V210H0"/>
+${Array.from({ length: 26 }, (_, i) => `<path fill="#194e40" transform="translate(${174 + i * 9},${142 - i * 2.15}) scale(${0.45 + Math.sin(i * 12) * 0.17 + i * 0.017})" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>`).join('')}
+<path stroke="#dbede1" stroke-width="1.5" fill="none" d="M207 43q6-1 10 4q2-6 10-7m-39 15q5-1 7 3q2-4 7-5"/><path fill="url(#fade)" d="M0 0h400v210H0z"/><path fill="url(#mist)" d="M0 0h400v210H0z"/></svg>`;
 
-export function createBudgetViews({model,presentation}){
-  const {period,monYear,accountName,typeName,categoryName,realValue,activeMonthText}=presentation;
-  const collapsedGroups=new Set();
-  function toggleEntryGroup(button){
-    const key=button.dataset.groupKey;
-    const rows=document.getElementById(button.getAttribute('aria-controls'));
-    const collapsed=button.getAttribute('aria-expanded')==='true';
-    if(collapsed)collapsedGroups.add(key);else collapsedGroups.delete(key);
-    rows.hidden=collapsed;
-    button.setAttribute('aria-expanded',String(!collapsed));
-    button.setAttribute('aria-label',`${collapsed?'Déplier':'Replier'} ${button.dataset.groupLabel}`);
-    button.title=button.getAttribute('aria-label');
-  }
-  function missingPeriod(){
-    const previous=previousPeriod(model.data,model.selectedPeriod);
-    return `<section class="panel period-empty"><span class="period-empty-icon">${icon('calendar',30)}</span><h2>Préparons ${esc(monYear())}</h2><p>Ce mois n’a pas encore de budget.</p>${previous?`<label class="copy-choice"><input id="copyPrevious" type="checkbox" checked> Reprendre les prévisions de ${esc(periodLabel(previous.date))}</label><p class="help-note">Les montants réels seront à renseigner. Les dates prévues seront adaptées au nouveau mois.${previous.expenses.some(item=>item.type==='credit')?' Les crédits soldés ne seront pas reportés.':''}</p>`:'<p class="help-note">Commencez par ajouter vos revenus et les dépenses que vous prévoyez.</p>'}<div class="inline-actions">${btn('create-period',previous?'Préparer ce mois':'Créer mon budget du mois','primary')}</div></section>`;
-  }
-  function metricValues(planned,real,entries){
-    const showReal=entries.length>0&&entries.every(item=>item.realAmount!==null);
-    return `<div class="summary-metric-values">
-      <small>${showReal?'Réel saisi':'Prévu'}</small>
-      <strong class="${showReal?'metric-real':'metric-planned'}">${euro(showReal?real:planned)}</strong>
-      <small>${showReal?'Prévu':'Réel saisi'} : ${euro(showReal?planned:real)}</small>
-    </div>`;
-  }
-  function metrics(p){
-    const totals=periodTotals(model.data,p);
-    const entries=periodMetricEntries(model.data,p);
-    const financialCards=[
-      ['Revenus','income','arrow-down-left'],
-      ['Dépenses','expenses','wallet'],
-      ['Épargne / projets','savings','piggy'],
-      ['Marge disponible','margin','target'],
+const icon = (k) => `<svg class="i" aria-hidden="true"><use href="./nicolabz/icons/icons.svg#${k}"/></svg>`;
+const btn = (a, t, c = '', label = '', attrs = '') =>
+  `<button type="button" class="${c}" data-action="${a}" ${label ? `aria-label="${esc(label)}"` : ''} ${attrs}>${t}</button>`;
+const sq = (a, i, t) => btn(a, icon(i), 'sq', t);
+const panel = (s) => `<section class="panel pad">${s}</section>`;
+const line = (label, value) => `<div class="split line"><span>${label}</span><b>${value}</b></div>`;
+const progress = (v, total) =>
+  `<div class="progress"><div style="width:${total ? Math.min(100, (v / total) * 100) : 0}%"></div></div>`;
+const colors = ['#609477', '#79afbd', '#dfa256', '#8896ca', '#b893bd', '#cb8888', '#9c9575', '#679ab6'];
+const symbols = {
+  housing: 'house',
+  utilities: 'plug',
+  food: 'receipt',
+  transport: 'network',
+  health: 'heart',
+  leisure: 'sun',
+  credit: 'wallet',
+  savings: 'folder',
+  project: 'folder',
+};
+const metrics = { income: 'Revenus', expenses: 'Dépenses', savings: 'Épargne' };
+const sum = (items) => round(items.reduce((v, r) => v + r.amount, 0));
+const price = new Intl.NumberFormat('fr-FR', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+const cents = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+export function createBudgetViews({ model, presentation }) {
+  const { period, monYear, activeMonthText, accountName, typeName, categoryName } = presentation;
+  const money = (n) =>
+    model.hidden ? '•••• €' : (Number.isInteger(round(n)) ? price : cents).format(round(n));
+  const color = (cat) =>
+    colors[
+      Math.max(
+        0,
+        model.data.expenseCategories.findIndex((c) => c.id === cat),
+      ) % colors.length
     ];
-    const cards=financialCards.map(([label,key,iconName])=>`
-    <section class="panel period-metric">
-      <div class="metric-heading">${icon(iconName,16)}<span>${label}</span></div>
-      ${metricValues(totals.planned[key],totals.real[key],entries[key])}
-    </section>`).join('');
-    return `<div class="period-metrics">${cards}</div><p class="recording-note">${totals.recorded} / ${totals.entries} lignes renseignées en réel. La marge réelle reflète uniquement les montants saisis.</p>`;
+  function hero(all) {
+    return `<section class="hero">${land}${sq('hide-money', model.hidden ? 'eye-off' : 'eye', 'Masquer ou afficher les montants')}<small>Reste disponible en fin de mois</small><h1 class="${marginStatus(all.margin, model.data)}">${money(all.margin)}</h1><div class="split">${Object.entries(
+      metrics,
+    )
+      .map(([k, t]) => `<div><small>${t}</small><b>${money(all[k])}</b></div>`)
+      .join('')}</div></section>`;
   }
-  function renderDashboard(){
-    const p=period();
-    if(!p)return `<div class="dashboard-empty">${titleRow('Votre budget, mois après mois','Prévisions, dépenses réelles et reste disponible.',activeMonthText())}<div class="dashboard-empty-content">${missingPeriod()}</div></div>`;
-    const repayments=creditRepayments(model.data);
-    return `${titleRow('Votre mois en un regard','Un suivi commun pour vos prévisions et vos opérations réalisées.',activeMonthText())}${metrics(p)}<div class="overview-grid"><section class="panel overview-panel"><div class="panel-title">${icon('wallet')}<h2>Répartition par compte</h2><span class="spacer"></span>${btn('view-accounts','Voir les comptes','quiet small')}</div>${accountSummary(p)}</section><section class="panel overview-panel"><div class="panel-title">${icon('list')}<h2>À renseigner ce mois</h2><span class="spacer"></span>${btn('view-budget','Ouvrir le budget','quiet small')}</div>${[...p.incomes.map(item=>({...item,kind:'income'})),...p.expenses.map(item=>({...item,kind:'expense'}))].filter(item=>item.realAmount===null).slice(0,5).map(item=>`<div class="pending-row"><div><strong>${esc(item.name)}</strong><small>${esc(accountName(item.accountId))}</small></div><span>${euro(item.plannedAmount)}</span>${actionIcon('record-'+item.kind,'check','Pointer '+item.name,`data-id="${esc(item.id)}"`)}</div>`).join('')||'<p class="help-note">Toutes les lignes du mois sont renseignées.</p>'}</section></div><section class="panel overview-panel"><div class="panel-title">${icon('target')}<h2>Projets</h2><span class="spacer"></span>${btn('view-projects','Gérer les projets','quiet small')}</div>${model.data.projects.length?`<div class="project-overview">${model.data.projects.slice(0,3).map(project=>`<div><strong>${esc(project.name)}</strong>${project.type==='credit'?`<small>À rembourser : ${euro(creditProgress(project,repayments).remaining)}</small>`:`<small>${euro(project.saved)} / ${euro(project.target)}</small><wa-progress-bar value="${projectProgress(project)*100}" aria-label="Progression de ${esc(project.name)}"></wa-progress-bar>`}</div>`).join('')}</div>`:'<p class="help-note">Créez un objectif d’épargne, une demande de financement ou un crédit.</p>'}</section>`;
+  function tracking({ all, cleared, entries, recorded }) {
+    return panel(
+      `<div class="split"><h2>Pointage du mois</h2><b class="pos">${recorded} / ${entries}</b></div>${progress(recorded, entries)}${line('Solde des mouvements pointés', money(cleared.margin))}${line('Dépenses à pointer', money(all.expenses - cleared.expenses))}${line('Épargne à pointer', money(all.savings - cleared.savings))}${line('Revenus à pointer', money(all.income - cleared.income))}${btn('pending', `Voir les opérations à pointer ${icon('arrow-right')}`, 'full border')}`,
+    );
   }
-  function accountSummary(p){
-    const used=model.data.accounts.filter(account=>[...p.incomes,...p.expenses].some(item=>item.accountId===account.id));
-    return used.map(account=>{
-      const remaining=field=>round(p.incomes.filter(item=>item.accountId===account.id).reduce((sum,item)=>sum+incomeAvailable(p,item.id,field),0)-p.expenses.filter(item=>item.accountId===account.id&&!item.incomeId).reduce((sum,item)=>sum+(item[field]||0),0));
-      return `<div class="account-summary-row"><div><strong>${esc(account.name)}</strong><small>Reste après affectations</small></div><div><small>Prévu</small><strong>${euro(remaining('plannedAmount'))}</strong></div><div><small>Réel saisi</small><strong>${euro(remaining('realAmount'))}</strong></div></div>`;
-    }).join('')||'<p class="help-note">Ajoutez une première entrée d’argent.</p>';
+  function distribution(p) {
+    const rows = p.expenses.filter((e) => e.type !== 'savings');
+    const total = sum(rows);
+    let v = 0;
+    const parts = model.data.expenseCategories
+      .map((c) => [c, sum(rows.filter((e) => e.categoryId === c.id))])
+      .filter((x) => x[1])
+      .sort((a, b) => b[1] - a[1]);
+    const stops = parts.map(([c, n]) => `${color(c.id)} ${v}% ${(v += (100 * n) / total)}%`).join(',');
+    return panel(
+      `<h2>Répartition des dépenses</h2>${total ? `<div class="ring" style="background:conic-gradient(${stops})"><div><small>Dépenses</small><b>${money(total)}</b></div></div>${parts.map(([c, n]) => line(`<i class="dot" style="background:${color(c.id)}"></i>${esc(c.name)}`, money(n))).join('')}` : '<p class="empty">Aucune dépense ce mois-ci.</p>'}`,
+    );
   }
-  function annualSavingsCard(year) {
-    const types = annualSavingsByType(model.data, year);
-    if (!types.length) return '';
-    const maximum = Math.max(1, ...types.flatMap(type => [type.planned, type.real]));
-    return `<section class="panel annual-saving-panel">
-    <div class="panel-title">${icon('piggy',18)}<h2>Épargne annuelle par type · ${esc(year)}</h2></div>
-    <p class="help-note">Versements d’épargne prévus et enregistrés, rattachés aux types de revenus. Sans additionner une seconde fois les dépenses d’épargne.</p>
-    <div class="annual-savings-list">${types.map(type => `<div class="annual-saving-row">
-      <div class="annual-saving-title"><strong>${esc(type.name)}</strong><small>${type.recorded} / ${type.count} versements renseignés</small></div>
-      <div class="annual-saving-bars">
-        <div class="annual-saving-line"><span>Prévu</span><wa-progress-bar value="${type.planned / maximum * 100}" aria-label="Épargne prévue ${esc(type.name)}"></wa-progress-bar><strong>${euro(type.planned)}</strong></div>
-        <div class="annual-saving-line"><span>Réel</span><wa-progress-bar class="actual-savings" value="${type.real / maximum * 100}" aria-label="Épargne réelle ${esc(type.name)}"></wa-progress-bar><strong>${euro(type.real)}</strong></div>
-      </div>
-    </div>`).join('')}</div>
-  </section>`;
+  function entry({ item: r, kind }) {
+    const income = kind === 'income',
+      saving =
+        r.type === 'savings' || (income && model.data.incomeTypes.some((t) => t.id === r.typeId && t.saving));
+    const category = income ? typeName(r.typeId) : categoryName(r.categoryId);
+    const tint = income ? '#609477' : color(r.categoryId);
+    const symbol = income
+      ? 'briefcase-business'
+      : Object.hasOwn(symbols, r.categoryId)
+        ? symbols[r.categoryId]
+        : 'receipt';
+    const id = `data-id="${esc(r.id)}"`;
+    const subtitle = [
+      r.date ? formatDate(r.date).replace(/ [0-9]{4}$/, '') : 'Sans date',
+      model.currentView === 'transactions' ? accountName(r.accountId) : category,
+    ].join(' · ');
+    const sign = income && !r.deductedFromIncomeId ? '+' : income && !saving ? '↔' : '−';
+    return `<div class="item"><button class="edit" data-action="edit-${kind}" ${id} aria-label="Modifier ${esc(r.name)}"><span class="badge" style="--category:${tint}">${icon(symbol)}</span><span class="title"><b>${esc(r.name)}</b><small>${esc(subtitle)}</small></span><b class="money ${sign === '+' ? 'pos' : ''}">${sign} ${money(r.amount)}</b></button>${btn('record-' + kind, `<span>${r.isCleared ? icon('check') : ''}</span>`, 'sq tick', (r.isCleared ? 'Dépointer ' : 'Pointer ') + r.name, `${id} aria-pressed="${r.isCleared}"`)}</div>`;
   }
-  function renderBudget(){
-    const p=period();
-    const actions=activeMonthText(Boolean(p));
-    const header=titleRow('Budget du mois','Des revenus et des dépenses propres à chaque mois.',actions);
-    if(!p)return `<div class="dashboard-empty">${header}<div class="dashboard-empty-content">${missingPeriod()}</div></div>`;
-    const filters=buildFundingFilters(model.data,p);
-    if(!filters.some(option=>option.value===model.fundingFilter))model.fundingFilter='all';
-    const filterLabel=model.fundingFilter.startsWith('income:')?'Source de financement sélectionnée':model.fundingFilter.startsWith('account:')?'Compte sélectionné':'Toutes les sources';
-    return `${header}<div class="view-toolbar"><wa-select id="fundingFilter" class="form-control" size="s" label="Filtrer par compte ou revenu" value="${esc(model.fundingFilter)}">${filters.map(option=>optionHtml(option.value,option.label,model.fundingFilter)).join('')}</wa-select><div class="inline-actions"><button type="button" class="button button-secondary button-compact" data-action="view-analytics">Vue annuelle</button>${btn('delete-period','Supprimer ce mois','text-btn small')}</div></div>${model.data.migration&&[...p.incomes,...p.expenses].some(item=>item.accountId===model.data.migration.accountId)?'<p class="migration-note">Prévisions importées : affectez les lignes à vos comptes en les modifiant. Le réel reste à renseigner.</p>':''}<div class="budget-ledgers"><section class="panel ledger-panel"><div class="panel-title">${icon('arrow-down-left')}<h2>Entrées d’argent</h2><span class="spacer"></span><button type="button" class="button button-primary button-compact" data-action="add-income" aria-label="Ajouter un revenu">${icon('plus',16)}Revenue</button></div>${entryTable(p,'income')}</section><section class="panel ledger-panel"><div class="panel-title">${icon('wallet')}<h2>Dépenses et épargne</h2><span class="filter-context">${esc(filterLabel)}</span><span class="spacer"></span><button type="button" class="button button-primary button-compact" data-action="add-expense" aria-label="Ajouter une dépense">${icon('plus',16)}Dépense</button></div>${entryTable(p,'expense')}</section></div>${annualSavingsCard(model.selectedPeriod.slice(0,4))}`;
+  function tabs(count) {
+    return `<div class="tabs">${['Toutes', `À pointer${count === undefined ? '' : ` (${count})`}`, 'Pointées'].map((t, i) => btn('status', t, model.status === i ? 'chosen' : '', '', `data-id="${i}" aria-pressed="${model.status === i}"`)).join('')}</div>`;
   }
-  function marginAmount(value){
-    return `<strong class="planned-margin planned-margin-${marginStatus(value,model.data)}">${euro(value)}</strong>`;
+  const matchesStatus = (r) => !model.status || r.isCleared === (model.status === 2);
+  function ledger(p) {
+    const { query, kindFilter, categoryFilter, fundingFilter } = model;
+    const list = ['income', 'expense'].flatMap((kind) =>
+      filterBudgetEntries(p, kind, fundingFilter).map((item) => ({ kind, item })),
+    );
+    const filtered = list.filter(
+      ({ kind, item }) =>
+        (!kindFilter || kindFilter === kind) &&
+        (!categoryFilter || item.categoryId === categoryFilter) &&
+        item.name.toLowerCase().includes(query.toLowerCase()),
+    );
+    const shown = filtered
+      .filter((r) => matchesStatus(r.item))
+      .sort((a, b) => (b.item.date || '').localeCompare(a.item.date || ''));
+    const active = query || kindFilter || categoryFilter || fundingFilter !== 'all';
+    return panel(
+      `<div class="split"><h2>${model.currentView === 'transactions' ? 'Journal' : 'Opérations'}</h2><div class="row">${sq('search', 'search', 'Rechercher une opération')}${sq('filters', 'filter', 'Filtrer les opérations')}</div></div>${active ? btn('clear-filters', `Effacer les filtres ${icon('x')}`, 'on full') : ''}${tabs(filtered.filter((r) => !r.item.isCleared).length)}${shown.map(entry).join('') || `<div class="empty">${!list.length && !active ? 'Ajoutez votre première opération.' : model.status === 1 && !active ? 'Tout est pointé !' : 'Aucune opération trouvée.'}<br>${btn('clear-filters', 'Voir toutes les opérations', 'link')}</div>`}`,
+    );
   }
-  function availableAmounts({planned,real}){
-    return `${marginAmount(planned)}<small>Réel : ${marginAmount(real)}</small>`;
+  function budget(p, { all, cleared }) {
+    const sources = p.incomes
+      .map((i) => line(esc(i.name), money(incomeAvailable(p, i.id, 'amount'))))
+      .join('');
+    return panel(
+      `<h2>Budget du mois</h2>${Object.entries(metrics)
+        .map(
+          ([k, t]) =>
+            `<br>${line(t, money(all[k]))}${progress(cleared[k], all[k])}<p>${money(cleared[k])} pointés sur ${money(all[k])}</p>`,
+        )
+        .join(
+          '',
+        )}${line('Reste disponible', money(all.margin))}${sources ? `<details><summary>Disponibilité par revenu</summary>${sources}</details>` : ''}<br>${p.date !== '9999-12' ? btn('carry-budget', icon('copy') + ' Préparer le mois suivant', 'full border') : ''}${btn('delete-period', 'Supprimer le mois', 'full danger')}`,
+    );
   }
-  function entrySubtotal(period,kind,account,items,groupKey,groupId,groupLabel,collapsed){
-    const total=(entries,amount)=>round(entries.reduce((sum,item)=>sum+amount(item),0));
-    const recorded=items.filter(item=>item.realAmount!==null);
-    const planned=euro(total(items,item=>item.plannedAmount));
-    const real=recorded.length?euro(total(recorded,item=>item.realAmount)):'-';
-    const balances=kind==='income'?items.map(item=>fundingBalances(period,item.id)):null;
-    const balance=balances
-      ? availableAmounts({planned:total(balances,item=>item.planned),real:total(balances,item=>item.real)})
-      : recorded.length?euro(total(recorded,item=>item.realAmount-item.plannedAmount)):'-';
-    const label=esc(account.name);
-    const heading=`<th scope="row" colspan="2" class="ledger-label-wide">${label}</th><th scope="row" class="ledger-label-mobile">${label}</th>`;
-    return `<tr class="ledger-account nz-table-group">${heading}<td class="nz-table-align-end">${planned}</td><td class="nz-table-align-end">${real}</td><td class="nz-table-align-end">${balance}</td><td><div class="entry-actions"><button type="button" class="ledger-toggle" data-action="toggle-entry-group" data-group-key="${esc(groupKey)}" data-group-label="${esc(groupLabel)}" aria-controls="${groupId}" aria-expanded="${!collapsed}" aria-label="${collapsed?'Déplier':'Replier'} ${esc(groupLabel)}" title="${collapsed?'Déplier':'Replier'} ${esc(groupLabel)}">${icon('chevron',14)}</button></div></td></tr>`;
+  function accountSummary(p) {
+    return `<div class="op">${model.data.accounts
+      .map((a) => {
+        const net = (cleared) => {
+          const matches = (r) => r.accountId === a.id && (!cleared || r.isCleared);
+          const transfers = p.incomes.filter(
+            (r) =>
+              p.incomes.some((i) => i.accountId === a.id && i.id === r.deductedFromIncomeId) &&
+              (!cleared || r.isCleared),
+          );
+          return sum(p.incomes.filter(matches)) - sum(p.expenses.filter(matches)) - sum(transfers);
+        };
+        return panel(
+          `<h3>${esc(a.name)}</h3>${line('Mouvements pointés', money(net(true)))}${line('Mouvements du mois', money(net(false)))}${btn('account-journal', 'Voir le journal', 'border full', '', `data-id="${esc(a.id)}"`)}`,
+        );
+      })
+      .join('')}<p>Hors soldes initiaux.</p></div>`;
   }
-  function entryTable(p,kind){
-    const items=filterBudgetEntries(p,kind,model.fundingFilter);
-    if(!items.length)return `<p class="ledger-empty">${kind==='income'?'Aucun revenu':'Aucune dépense'} pour ce filtre.</p>`;
-    const groups=(kind==='expense'?[false,true]:[null]).flatMap(recorded=>model.data.accounts.map(account=>({account,recorded,items:items.filter(item=>item.accountId===account.id&&(recorded===null||(item.realAmount!==null)===recorded))}))).filter(group=>group.items.length);
-    return `<div class="nz-table-container table-scroll" role="region" aria-label="${kind==='income'?'Liste des revenus':'Liste des dépenses'}" tabindex="0"><table class="nz-table nz-table-compact nz-table-sticky period-table" aria-label="${kind==='income'?'Entrées d’argent':'Dépenses et épargne'}" data-kind="${kind}"><thead><tr><th scope="col">Libellé</th><th scope="col">${kind==='income'?'Type / origine':'Catégorie / financement'}</th><th scope="col" class="nz-table-align-end">Prévu</th><th scope="col" class="nz-table-align-end">Réel</th><th scope="col" class="nz-table-align-end">${kind==='income'?'Disponible':'Ecart'}</th><th scope="col" class="nz-table-align-end">Actions</th></tr></thead>${groups.map(({account,items,recorded},index)=>{
-      const groupKey=JSON.stringify([p.date,kind,account.id,recorded]);
-      const groupId=`budget-${kind}-group-${index}`;
-      const groupLabel=`${kind==='income'?'les revenus':recorded?'les dépenses pointées':'les dépenses non pointées'} de ${account.name}`;
-      const collapsed=collapsedGroups.has(groupKey);
-      return `<tbody>${entrySubtotal(p,kind,account,items,groupKey,groupId,groupLabel,collapsed)}</tbody><tbody id="${groupId}"${collapsed?' hidden':''}>${items.map(item=>{
-      const source=p.incomes.find(income=>income.id===(kind==='income'?item.deductedFromIncomeId:item.incomeId));
-      const balance=kind==='income'?fundingBalances(p,item.id):null;
-      const credit=kind==='expense'&&item.type==='credit'?model.data.projects.find(project=>project.id===item.projectId):null;
-      return `<tr data-budget-entry="${kind}" data-id="${esc(item.id)}"><td><strong class="entry-label">${esc(item.name)}</strong><button type="button" class="entry-mobile-open" data-action="record-${kind}" data-id="${esc(item.id)}" aria-label="Pointer ${esc(item.name)}">${esc(item.name)}</button>${item.note?`<small>${esc(item.note)}</small>`:''}</td><td><span class="entry-tag">${esc(kind==='income'?typeName(item.typeId):categoryName(item.categoryId))}</span>${credit?`<small>Crédit · ${esc(credit.name)}</small>`:''}<small>${source?`${kind==='income'?'Prélevé sur':'Financé par'} ${esc(source.name)}`:kind==='income'?'Entrée externe':'Compte directement'}</small></td><td class="nz-table-align-end"><strong>${euro(item.plannedAmount)}</strong>${item.plannedDate?`<small>${formatDate(item.plannedDate)}</small>`:''}</td><td class="nz-table-align-end"><strong>${realValue(item.realAmount)}</strong><small>${item.realDate?formatDate(item.realDate):''}</small></td><td class="nz-table-align-end">${balance?availableAmounts(balance):item.realAmount===null?'-':euro(round(item.realAmount-item.plannedAmount))}</td><td><div class="entry-actions"><button type="button" class="button button-secondary button-compact" data-action="record-${kind}" data-id="${esc(item.id)}" aria-label="Pointer ${esc(item.name)}" title="Pointer ${esc(item.name)}">${icon('check',14)}</button>${actionIcon('duplicate-'+kind,'copy','Dupliquer '+item.name,`data-id="${esc(item.id)}"`)}${actionIcon('delete-'+kind,'trash','Supprimer '+item.name,`data-id="${esc(item.id)}"`)}</div></td></tr>`;
-    }).join('')}</tbody>`;
-    }).join('')}</table></div>`;
+  function analytics() {
+    const year = model.selectedPeriod.slice(0, 4);
+    const series = MONTHS.map((m, i) => {
+      const date = year + '-' + String(i + 1).padStart(2, '0');
+      const p = model.data.periods.find((item) => item.date === date);
+      const filtered = {
+        incomes: p?.incomes.filter(matchesStatus) || [],
+        expenses: p?.expenses.filter(matchesStatus) || [],
+      };
+      return { date, filtered, totals: periodTotals(model.data, filtered).all };
+    });
+    const max = Math.max(1, ...series.map((s) => s.totals.expenses));
+    const current = series.find((s) => s.date === model.selectedPeriod);
+    return (
+      panel(
+        `<h2>Année ${year}</h2>${tabs()}${Object.entries({ ...metrics, margin: 'Disponible' })
+          .map(([key, title]) => line(title, money(series.reduce((a, s) => a + s.totals[key], 0))))
+          .join(
+            '',
+          )}<h3>Dépenses par mois</h3><div class="chart">${series.map((s, i) => btn('chart', `<i style="height:${Math.max(1, (120 * s.totals.expenses) / max)}px"></i>${MONTHS[i][0]}`, current === s ? 'chosen' : '', MONTHS[i], `data-period="${s.date}"`)).join('')}</div>${line(monYear(), money(current.totals.expenses))}`,
+      ) + distribution(current.filtered)
+    );
   }
-  function renderAnalytics(){
-    const year=model.selectedPeriod.slice(0,4),months=annualPeriods(model.data,year),existing=months.filter(item=>item.period);
-    const sum=(mode,key)=>round(existing.reduce((total,item)=>total+item[mode][key],0));
-    const max=Math.max(1,...existing.flatMap(item=>[item.planned.income,item.planned.outflow]));
-    const entries=existing.map(item=>periodMetricEntries(model.data,item.period));
-    return `${titleRow('Vue annuelle',`${existing.length} mois préparés en ${year}. Les mois absents ne sont pas comptabilisés.`,activeMonthText())}<div class="period-metrics">${[['Revenus','income'],['Dépenses','expenses'],['Épargne','savings'],['Marge','margin']].map(([name,key])=>`<section class="panel period-metric"><div class="metric-heading">${name}</div>${metricValues(sum('planned',key),sum('real',key),entries.flatMap(group=>group[key]))}</section>`).join('')}</div><section class="panel overview-panel"><div class="panel-title"><h2>Revenus et sorties prévus</h2></div><div class="year-chart-legend"><span><i class="year-bar-income"></i>Revenus</span><span><i class="year-bar-expenses"></i>Dépenses</span><span><i class="year-bar-savings"></i>Épargne</span><span>Échelle : ${euro(max)}</span></div><div class="year-bars">${months.map((item,i)=>{const label=item.period?`${periodLabel(item.date)} : revenus ${euro(item.planned.income)}, dépenses ${euro(item.planned.expenses)}, épargne ${euro(item.planned.savings)}, marge ${euro(item.planned.margin)}`:`${periodLabel(item.date)} : mois à préparer`;return `<button type="button" class="year-bar-month" data-action="open-period" data-period="${item.date}" aria-label="${esc(label)}"><span class="year-bar-track" aria-hidden="true">${item.period?`<span class="year-bar-income" style="height:${item.planned.income/max*100}%"></span><span class="year-bar-outflow" style="height:${item.planned.outflow/max*100}%"><span class="year-bar-savings" style="height:${item.planned.outflow?item.planned.savings/item.planned.outflow*100:0}%"></span><span class="year-bar-expenses" style="height:${item.planned.outflow?item.planned.expenses/item.planned.outflow*100:0}%"></span></span>`:'<span class="year-bar-missing">-</span>'}</span><small>${MONTHS[i].slice(0,3)}</small><span class="year-bar-tooltip" aria-hidden="true">${esc(label)}</span></button>`;}).join('')}</div><p class="help-note">Par mois : revenus à gauche, dépenses et épargne empilées à droite. Survolez ou sélectionnez un mois au clavier pour les montants ; cliquez pour ouvrir son budget.</p></section><section class="panel ledger-panel"><div class="panel-title"><h2>Détail des mois</h2></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Mois</th><th>Revenus prévus</th><th>Sorties prévues</th><th>Marge prévue</th><th>Marge réelle saisie</th></tr></thead><tbody>${months.map((item,i)=>`<tr><th><a class="month-link" href="#budget" data-action="open-period" data-period="${item.date}">${MONTHS[i]}</a></th>${item.period?`<td>${euro(item.planned.income)}</td><td>${euro(item.planned.outflow)}</td><td>${marginAmount(item.planned.margin)}</td><td>${marginAmount(item.real.margin)}<small>${item.recorded}/${item.entries} lignes</small></td>`:'<td colspan="4" class="muted">Mois à préparer</td>'}</tr>`).join('')}</tbody></table></div></section>`;
+  function render() {
+    const p = period(),
+      view = model.currentView;
+    const bar = `<div class="split bar">${activeMonthText()}${p ? btn('add-operation', icon('plus') + '<span class="desktop">Ajouter une opération</span>', 'primary add', 'Ajouter une opération') : ''}</div>`;
+    let content;
+    if (view === 'analytics') content = analytics();
+    else if (!p) {
+      const prev = previousPeriod(model.data, model.selectedPeriod);
+      content = panel(
+        `<h2>Préparer ${monYear()}</h2><p>Ce mois n’a pas encore de budget.</p>${prev ? `<label class="row"><input type="checkbox" checked id="copyPrevious">Reprendre le mois précédent sans ses pointages</label>` : ''}<br>${btn('create-period', 'Préparer le mois', 'primary')} ${btn('import', 'Importer un JSON', 'link')}${model.data.periods.length ? '' : btn('demo', 'Essayer un exemple', 'link')}`,
+      );
+    } else {
+      const t = periodTotals(model.data, p);
+      const archives = model.data.legacyTransactions.filter((a) => a.date?.startsWith(model.selectedPeriod));
+      const history =
+        view === 'transactions' && archives.length
+          ? panel('<h2>Archives</h2>' + archives.map((a) => line(esc(a.label), money(a.amount))).join(''))
+          : '';
+      content = `<div>${view === 'dashboard' ? hero(t.all) : view === 'budget' ? budget(p, t) : ''}${ledger(p)}${history}</div><aside>${tracking(t)}${distribution(p)}</aside>`;
+    }
+    return `<div class="op">${bar}<div class="grid">${content}</div></div>`;
   }
-  function renderTransactions(){
-    const p=period(),entries=p?[...p.incomes.map(item=>({...item,kind:'income'})),...p.expenses.map(item=>({...item,kind:'expense'}))].filter(item=>item.realAmount!==null).sort((a,b)=>(b.realDate||'').localeCompare(a.realDate||'')):[];
-    const archives=model.data.legacyTransactions.filter(item=>item.date.startsWith(model.selectedPeriod));
-    return `${titleRow('Journal du mois','Les montants réels renseignés dans le budget, réunis au même endroit.',activeMonthText())}<section class="panel ledger-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>Date</th><th>Libellé</th><th>Compte</th><th>Montant réel</th><th>Action</th></tr></thead><tbody>${entries.map(item=>`<tr><td>${item.realDate?formatDate(item.realDate):'Non précisée'}</td><td>${esc(item.name)}<small>${item.kind==='income'?'Entrée':'Dépense'}</small></td><td>${esc(accountName(item.accountId))}</td><td>${item.kind==='income'?'+':'−'} ${euro(item.realAmount)}</td><td>${actionIcon('edit-'+item.kind,'edit','Modifier '+item.name,`data-id="${esc(item.id)}"`)}</td></tr>`).join('')||'<tr><td colspan="5">Aucun montant réel renseigné ce mois. Saisissez-le depuis Budget.</td></tr>'}</tbody></table></div></section>${archives.length?`<details class="panel archive-panel"><summary>Anciennes transactions conservées · ${archives.length}</summary><p class="help-note">Ces opérations historiques ne sont pas ajoutées automatiquement au réel du budget.</p>${archives.map(item=>`<div class="pending-row"><span>${esc(item.date)} · ${esc(item.label)}</span><strong>${euro(item.amount)}</strong></div>`).join('')}</details>`:''}`;
-  }
-  return {renderDashboard,renderBudget,renderAnalytics,renderTransactions,accountSummary,toggleEntryGroup};
+  return {
+    renderDashboard: render,
+    renderAnalytics: render,
+    renderTransactions: render,
+    renderBudget: render,
+    accountSummary,
+  };
 }

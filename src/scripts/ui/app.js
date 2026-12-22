@@ -16,7 +16,7 @@ import { updateNotifications } from './alerts.js';
 window.nicolabzTheme.initializeToggle(document.querySelector('[data-theme-toggle]'));
 window.nicolabzComponents.initializeDropdown(document.querySelector('#profileMenu'));
 
-const model = {data:undefined,currentView:'budget',selectedPeriod:currentPeriodKey(),fundingFilter:'all',loadError:null};
+const model = {data:undefined,currentView:'dashboard',status:0,query:'',categoryFilter:'',kindFilter:'',selectedPeriod:currentPeriodKey(),fundingFilter:'all',loadError:null};
 const connection = {online:navigator.onLine,busy:false,locallyModified:false,sessionState:{authenticated:false,user:null,driveConnected:false}};
 const dialog = document.querySelector('#modal');
 const resetDialog = document.querySelector('#resetDialog');
@@ -43,7 +43,7 @@ const identity = createIdentityController({model,connection,identityApi,render,s
   syncChoiceDialog:document.querySelector('#syncChoiceDialog'),
 });
 const formDialog = createFormDialog({dialog,mutate,showToast});
-const budgetForms = createBudgetForms({model,presentation,dialog,openForm:formDialog.openForm});
+const budgetForms = createBudgetForms({model,presentation,controller});
 const managementForms = createManagementForms({model,dialog,openForm:formDialog.openForm,mutate});
 const dataTools = createDataTools({model,connection,identityApi,resetDialog,importInput,render,showToast,onDataChanged:()=>identity.scheduleAutomaticSync()});
 
@@ -51,5 +51,5 @@ controller.initialize();
 identity.startSessionTracking();
 document.addEventListener('wa-after-show',event=>{if(event.target.localName==='wa-dialog')updateNotifications(true);});
 bindApplicationEvents({model,presentation,controller,budgetForms,managementForms,
-  formDialog,dataTools,identity,dialog,resetDialog,importInput,toggleEntryGroup:budgetViews.toggleEntryGroup,
+  dataTools,identity,dialog,resetDialog,importInput,
 });

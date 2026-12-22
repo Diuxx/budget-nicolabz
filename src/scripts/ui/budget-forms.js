@@ -1,74 +1,149 @@
 import { EXPENSE_TYPES, creditRepayments, creditProgress } from '../core/period-model.js';
-import { saveBudgetEntry, recordBudgetEntry, assertCreditSelectable } from '../core/budget-editing.js';
-import { btn } from './components.js';
-
-export function createBudgetForms({model,presentation,dialog,openForm}){
-  const {period,monYear,accountName}=presentation;
-  let recordContext;
-  function entryForm(kind,entry,draft={}){
-    const p=period();if(!p)throw new Error('Préparez le mois avant d’ajouter une ligne.');
-    if(!model.data.accounts.length)throw new Error('Ajoutez d’abord un compte.');
-    const income=kind==='income';
-    const options=items=>items.map(item=>({value:item.id,label:item.name}));
-    const repayments=income?null:creditRepayments(model.data);
-    const credits=income?[]:model.data.projects.filter(project=>project.type==='credit'&&((entry?.type==='credit'&&project.id===entry.projectId)||creditProgress(project,repayments).remaining>0));
-    const fields=[{name:'name',label:'Libellé',type:'text',value:entry?.name||''},
-      {name:'accountId',label:'Compte',type:'select',value:entry?.accountId||model.data.accounts[0].id,options:options(model.data.accounts)},
-      ...(income?[{name:'typeId',label:'Type de revenu',type:'select',value:entry?.typeId||model.data.incomeTypes[0]?.id,options:options(model.data.incomeTypes)},
-        {name:'deductedFromIncomeId',label:'Origine de l’argent',type:'select',value:entry?.deductedFromIncomeId||'',required:false,options:[{value:'',label:'Entrée externe (salaire, prime…)'} ,...p.incomes.filter(item=>item.id!==entry?.id).map(item=>({value:item.id,label:`Prélevé sur ${item.name} · ${accountName(item.accountId)}`}))]}]:[
-        {name:'type',label:'Type de dépense',type:'select',value:entry?.type==='credit'?`credit:${entry.projectId}`:entry?.type||'variable',options:[...EXPENSE_TYPES,...credits.map(project=>({value:`credit:${project.id}`,label:`Crédit - ${project.name}`}))]},
-        {name:'categoryId',label:'Catégorie',type:'select',value:entry?.categoryId||model.data.expenseCategories[0]?.id,options:options(model.data.expenseCategories)},
-        {name:'incomeId',label:'Financée par',type:'select',value:entry?.incomeId||'',required:false,options:[{value:'',label:'Le compte directement'},...p.incomes.map(item=>({value:item.id,label:`${item.name} · ${accountName(item.accountId)}`}))]}]),
-      {name:'plannedAmount',label:'Montant prévu (€)',type:'number',value:draft.plannedAmount??entry?.plannedAmount??0},
-      {name:'realAmount',label:'Montant réel (€) · vide si non renseigné',type:'number',value:draft.realAmount??entry?.realAmount??'',required:false},
-      {name:'plannedDate',label:'Date prévue',type:'date',additional:true,value:entry?.plannedDate||'',required:false},
-      {name:'realDate',label:'Date réelle',type:'date',additional:true,value:entry?.realDate||'',required:false},
-      {name:'note',label:'Note',type:'textarea',value:draft.note??entry?.note??'',required:false}];
-    openForm(`${entry?'Modifier':'Ajouter'} ${income?'un revenu':'une dépense'}`,fields,values=>{
-      if(!income&&values.type.startsWith('credit:')){
-        const projectId=values.type.slice('credit:'.length);
-        assertCreditSelectable(model.data,projectId,entry?.type==='credit'?entry.projectId:undefined);
-        values.type='credit';values.projectId=projectId;
+import { saveBudgetEntry, assertCreditSelectable } from '../core/budget-editing.js';
+import { buildFundingFilters } from '../core/budget-insights.js';
+import { esc } from './components.js';
+export function createBudgetForms({ model, presentation, controller }) {
+  const { period, monYear, accountName } = presentation;
+  const dialog = document.querySelector('#operations-dialog');
+  const { mutate, render } = controller;
+  function select(name, label, options, selected) {
+    return `<label>${label}<select name="${name}">${options.map((o) => `<option value="${esc(o.value)}" ${o.value === selected ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`;
+  }
+  const options = (items) => items.map((item) => ({ value: item.id, label: item.name }));
+  function open(title, html, save, submit, secondary = '') {
+    dialog.innerHTML = `<form><div class="split"><h2 id="op-title">${esc(title)}</h2><button type="button" class="sq" data-close aria-label="Fermer">✕</button></div>${html}<div class="actions"><span>${secondary}</span><button type="button" data-close>Annuler</button><button class="primary">${submit}</button></div><p role="alert" class="danger"></p></form>`;
+    const form = dialog.querySelector('form');
+    form.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => dialog.close()));
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      try {
+        save(Object.fromEntries(new FormData(form)));
+        dialog.close();
+      } catch (error) {
+        const alert = form.querySelector('[role=alert]');
+        alert.textContent = error.message;
+        alert.scrollIntoView({ block: 'nearest' });
       }
-      saveBudgetEntry(period(),kind,entry,values,p);
-    },`Pour ${monYear()}. Les prévisions et le réel sont enregistrés séparément.`, `<div class="modal-copy">${btn('copy-planned-real','Reprendre le prévu dans le réel','secondary small')}</div>`);
-    if(!income){
-      const funding=dialog.querySelector('[name="incomeId"]'),account=dialog.querySelector('[name="accountId"]');
-      const follow=()=>{const linked=p.incomes.find(item=>item.id===funding.value);account.disabled=!!linked;if(linked)account.value=linked.accountId;};
-      funding.addEventListener('change',follow);follow();
-    }
+    };
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    return form;
   }
-  function recordForm(kind,entry){
-    if(!entry)throw new Error('Cette ligne est introuvable.');
-    recordContext={kind,id:entry.id,period:period().date,initial:{
-      plannedAmount:String(entry.plannedAmount),
-      realAmount:String(entry.realAmount??''),
-      note:entry.note||'',
-    }};
-    openForm(`Pointer · ${entry.name}`,[
-      {name:'plannedAmount',label:'Montant prévu (€)',type:'number',value:entry.plannedAmount},
-      {name:'realAmount',label:'Montant réel (€) · vide si non renseigné',type:'number',value:entry.realAmount??'',required:false},
-      {name:'note',label:'Note',type:'textarea',value:entry.note||'',required:false},
-    ],values=>{
-      recordBudgetEntry(period(),kind,entry.id,values);
-    },`Pour ${monYear()}. Modifiez le prévu, le réel ou la note si nécessaire.`, `<div class="modal-copy">${btn('copy-planned-real','Reprendre le prévu dans le réel','secondary small')}</div>`,'record-form',btn('record-details','Détails','secondary'));
+  function filters(search) {
+    const form = open(
+      search ? 'Rechercher' : 'Filtrer les opérations',
+      `<label>Libellé<input type="search" name="query" value="${esc(model.query)}"></label>${select(
+        'kindFilter',
+        'Type',
+        [
+          { value: '', label: 'Tous' },
+          { value: 'expense', label: 'Dépenses' },
+          { value: 'income', label: 'Revenus et virements' },
+        ],
+        model.kindFilter,
+      )}${select('fundingFilter', 'Compte ou revenu', buildFundingFilters(model.data, period()), model.fundingFilter)}${select('categoryFilter', 'Catégorie de dépense', [{ value: '', label: 'Toutes' }, ...options(model.data.expenseCategories)], model.categoryFilter)}`,
+      (values) => {
+        Object.assign(model, values);
+        render();
+      },
+      'Appliquer',
+      '<button type="button" data-action="clear-filters" data-close>Effacer</button>',
+    );
+    if (search) form.elements.query.focus();
   }
-  function openRecordDetails(){
-    const p=period();
-    if(!recordContext||p?.date!==recordContext.period)throw new Error('Le budget a changé. Rouvrez la ligne.');
-    const {kind,id,initial}=recordContext;
-    const entry=(kind==='income'?p.incomes:p.expenses).find(item=>item.id===id);
-    if(!entry)throw new Error('Cette ligne est introuvable.');
-    const draft={};
-    for(const name of ['plannedAmount','realAmount','note']){
-      const value=String(dialog.querySelector(`[name="${name}"]`).value??'');
-      if(value!==initial[name])draft[name]=value;
-    }
-    entryForm(kind,entry,draft);
-    const form=dialog.querySelector('form');
-    form.tabIndex=-1;
-    form.focus();
-    recordContext=null;
+  function entryForm(kind, entry) {
+    const p = period();
+    if (!p) throw new Error('Préparez le mois avant d’ajouter une opération.');
+    const data = model.data;
+    const types = [
+      { value: 'expense', label: 'Dépense' },
+      { value: 'income', label: 'Revenu' },
+      { value: 'savings', label: 'Épargne' },
+    ];
+    const repayments = creditRepayments(data);
+    const credits = data.projects.filter(
+      (project) =>
+        project.type === 'credit' &&
+        (project.id === entry?.projectId || creditProgress(project, repayments).remaining > 0),
+    );
+    const sources = p.incomes.map((i) => ({ value: i.id, label: `${i.name} · ${accountName(i.accountId)}` }));
+    const fields = (type) => {
+      if (type === 'income')
+        return (
+          select('typeId', 'Type de revenu', options(data.incomeTypes), entry?.typeId) +
+          select(
+            'deductedFromIncomeId',
+            'Origine de l’argent',
+            [{ value: '', label: 'Entrée externe' }, ...sources.filter((s) => s.value !== entry?.id)],
+            entry?.deductedFromIncomeId,
+          )
+        );
+      const expenseTypes = [
+        ...EXPENSE_TYPES,
+        ...credits.map((pr) => ({ value: 'credit:' + pr.id, label: 'Crédit · ' + pr.name })),
+      ];
+      const selected = entry?.type === 'credit' ? 'credit:' + entry.projectId : entry?.type || 'variable';
+      return (
+        (type === 'savings'
+          ? '<input type="hidden" name="type" value="savings">'
+          : select('type', 'Type de dépense', expenseTypes, selected)) +
+        select(
+          'categoryId',
+          'Catégorie',
+          options(data.expenseCategories),
+          entry?.categoryId || (type === 'savings' ? 'savings' : 'other'),
+        ) +
+        select(
+          'incomeId',
+          'Financée par',
+          [{ value: '', label: 'Le compte directement' }, ...sources],
+          entry?.incomeId,
+        )
+      );
+    };
+    const date = new Date(),
+      last = new Date(+p.date.slice(0, 4), +p.date.slice(5), 0).getDate();
+    const day = String(Math.min(last, date.getDate())).padStart(2, '0');
+    const controls = entry
+      ? `<button type="button" data-close data-action="delete-${kind}" data-id="${esc(entry.id)}" class="danger" aria-label="Supprimer">Supprimer</button>`
+      : '';
+    const form = open(
+      entry ? 'Modifier l’opération' : 'Nouvelle opération',
+      `<p>${monYear()}</p>${entry ? '' : select('operation', 'Type', types, kind)}<label>Libellé<input name="name" required maxlength="160" value="${esc(entry?.name)}"></label><label>Montant (€)<input name="amount" required inputmode="decimal" placeholder="0,00" value="${entry ? String(entry.amount).replace('.', ',') : ''}"></label><label>Date<input type="date" name="date" min="${p.date}-01" max="${p.date}-${last}" value="${entry ? entry.date || '' : p.date + '-' + day}"></label><label class="split">Opération pointée<input type="checkbox" name="isCleared" ${entry?.isCleared ? 'checked' : ''}></label>${select('accountId', 'Compte', options(data.accounts), entry?.accountId)}<div id="op-fields">${fields(kind)}</div><label>Note<textarea name="note" maxlength="1000" rows="2">${esc(entry?.note)}</textarea></label>${entry ? `<button type="button" data-close data-action="duplicate-${kind}" data-id="${esc(entry.id)}" class="link">Dupliquer sans pointage</button>` : ''}`,
+      (values) => {
+        if (period() !== p) throw new Error('Le mois a changé. Rouvrez l’opération.');
+        const type = values.operation || kind;
+        delete values.operation;
+        values.name = values.name.trim();
+        if (!values.name) throw new Error('Renseignez le libellé.');
+        const raw = values.amount.trim().replace(',', '.');
+        if (!/^\d+(\.\d{1,2})?$/.test(raw) || !Number.isSafeInteger(Math.round(Number(raw) * 100)))
+          throw new Error('Saisissez un montant valide avec deux décimales au maximum.');
+        values.amount = Number(raw);
+        values.isCleared = !!values.isCleared;
+        if (values.type?.startsWith('credit:')) {
+          values.projectId = values.type.slice(7);
+          values.type = 'credit';
+          assertCreditSelectable(model.data, values.projectId, entry?.projectId);
+        }
+        mutate(
+          () => saveBudgetEntry(p, type === 'income' ? 'income' : 'expense', entry, values),
+          'Opération enregistrée.',
+        );
+      },
+      'Enregistrer',
+      controls,
+    );
+    const follow = () => {
+      const linked = p.incomes.find((i) => i.id === form.elements.incomeId?.value);
+      form.elements.accountId.disabled = !!linked;
+      if (linked) form.elements.accountId.value = linked.accountId;
+    };
+    form.onchange = (e) => {
+      if (e.target.name === 'operation') form.querySelector('#op-fields').innerHTML = fields(e.target.value);
+      follow();
+    };
+    follow();
   }
-  return {entryForm,recordForm,openRecordDetails};
+  return { entryForm, filters };
 }

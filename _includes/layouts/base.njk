@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="./styles/webawesome.css">
   <link rel="stylesheet" href="./styles/compact.css">
   <link rel="stylesheet" href="./styles/period-budget.css">
+  <link rel="stylesheet" href="./styles/operations.css">
   <script type="module" src="./scripts/ui/app.js"></script>
   {% if eleventy.env.runMode == "build" %}
   <script type="module" src="./scripts/pwa/register.js"></script>
@@ -45,7 +46,14 @@
     <div id="toast" role="status" aria-live="polite"></div>
   </div>
   <input type="file" id="importInput" accept=".json,application/json" hidden>
-  <wa-dialog id="modal" label="Modifier"></wa-dialog>
+  <dialog class="op" id="operations-dialog" aria-labelledby="op-title"></dialog>
+  <dialog class="op" id="more-menu" aria-label="Plus">
+    <form method="dialog"><div class="split"><h2>Plus</h2><button aria-label="Fermer">✕</button></div></form>
+    <a href="#projects" data-view="projects">Projets</a>
+    <a href="#accounts" data-view="accounts">Comptes</a>
+    <a href="#settings" data-view="settings">Paramètres</a>
+  </dialog>
+  <wa-dialog id="modal"  label="Modifier"></wa-dialog>
   <wa-dialog id="syncChoiceDialog" label="Conflit de synchronisation" class="sync-choice-dialog">
     <p id="syncChoiceText">Les données sont différentes.</p>
     <div class="sync-choice-actions">
