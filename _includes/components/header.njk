@@ -8,7 +8,10 @@
 
 <header class="nz-header">
   <a class="nz-brand" href="#dashboard" aria-label="Pécule, accueil">
-    <img src="./assets/brand/pecule.svg" width="34" height="34" alt="">
+    <picture class="brand-squirrel">
+      <source media="(prefers-reduced-motion: reduce)" srcset="./assets/brand/pecule.svg">
+      <img src="./assets/brand/pecule-idle.png" width="34" height="34" alt="">
+    </picture>
     {{ site.name }}
   </a>
   <nav class="nz-top-nav" aria-label="Navigation principale">
