@@ -61,7 +61,8 @@ wa-select:focus-within::part(combobox) {
 
 /* Rendre la session immédiatement visible, même avant le chargement de Web Awesome. */
 #saveIndicator { transition: color .15s ease; }
-#saveIndicator[data-state="syncing"] { color: var(--color-accent); }
+#saveIndicator[data-state="pending"] .save-dot { background: #d98b22; }
+#saveIndicator[data-state="syncing"] { color: #4386d0; }
 #saveIndicator[data-state="syncing"] .save-dot {
   width: 12px; height: 12px; flex: none; background: transparent; box-shadow: none;
   border: 2px solid var(--color-border); border-top-color: currentColor;
@@ -76,7 +77,8 @@ wa-select:focus-within::part(combobox) {
 #saveIndicator[data-state="loading"] { color: var(--muted); }
 #saveIndicator[data-state="loading"] .save-dot { background: #929c96; }
 #saveIndicator[data-state="error"], #saveIndicator[data-state="attention"] { color: var(--color-text-secondary); }
-#saveIndicator[data-state="error"] .save-dot, #saveIndicator[data-state="attention"] .save-dot { background: #d9957a; }
+#saveIndicator[data-state="error"] .save-dot { background: #d44848; }
+#saveIndicator[data-state="attention"] .save-dot { background: #d9957a; }
 #profileAvatar[image] { --size: 34px; }
 #profileButton:focus-visible #profileAvatar { outline: 2px solid var(--sage); outline-offset: 3px; border-radius: 50%; }
 
@@ -92,4 +94,4 @@ wa-select:focus-within::part(combobox) {
 }
 .offline-banner[hidden] { display: none; }
 #saveIndicator[data-state="offline"] { color: var(--color-text-secondary); }
-#saveIndicator[data-state="offline"] .save-dot { background: #d9957a; }
+#saveIndicator[data-state="offline"] .save-dot { background: #929c96; }

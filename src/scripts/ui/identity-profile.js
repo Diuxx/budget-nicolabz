@@ -42,23 +42,25 @@ export function renderIdentityProfile(root, { session, checking = false, offline
   }
 
   const state = offline ? 'offline' : syncing ? 'syncing' : checking && !authenticated ? 'loading' : error ? 'error'
-    : authenticated && (!driveConnected || syncFailed) ? 'attention' : authenticated ? 'connected' : 'local';
+    : authenticated && !driveConnected ? 'attention' : authenticated && syncFailed ? 'error'
+    : driveConnected && locallyModified ? 'pending' : authenticated ? 'connected' : 'local';
   const headline = offline ? 'Hors connexion' : state === 'syncing' ? 'Sauvegarde en cours…'
     : state === 'loading' ? 'Vérification…'
-    : state === 'error' ? 'Service indisponible'
+    : error ? 'Service indisponible'
     : !authenticated ? 'Mode local'
     : driveReconnectRequired ? 'Drive à réautoriser'
     : !driveConnected ? 'Drive à autoriser'
     : syncFailed ? 'Synchronisation à reprendre'
-    : locallyModified ? 'À synchroniser' : 'Drive connecté';
+    : locallyModified ? 'En attente' : 'Synchronisé';
   const indicator = root.querySelector('#saveIndicator');
   if (indicator) {
     indicator.dataset.state = state;
     indicator.title = offline ? 'Hors connexion · budget enregistré localement' : state === 'syncing' ? headline
-      : state === 'error' ? `Connexion au service impossible : ${error}`
+      : error ? `Connexion au service impossible : ${error}`
       : driveReconnectRequired ? 'Drive à réautoriser dans Paramètres · Sauvegarde locale active'
       : authenticated && !driveConnected ? 'Drive à autoriser dans Paramètres · Sauvegarde locale active'
       : syncFailed ? 'Synchronisation à reprendre dans Paramètres · Sauvegarde locale active'
+      : state === 'pending' ? 'Modifications enregistrées localement · en attente de synchronisation'
       : driveConnected ? 'Google connecté · Drive autorisé · Sauvegarde locale active'
       : authenticated ? 'Compte Google connecté · Drive à autoriser · Sauvegarde locale active'
       : 'Budget enregistré localement dans ce navigateur';

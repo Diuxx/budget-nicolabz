@@ -245,7 +245,10 @@ is requested during **Connexion Google**. Existing sessions without Drive can
 use **Autoriser Google Drive** in **Paramètres → Google Drive · synchronisation**.
 
 After connection, Pécule checks Drive automatically. A new browser downloads
-an existing budget; local changes are saved locally and synchronized to Drive.
+an existing budget. Each edit is saved immediately in the browser. Drive uploads
+start after three seconds without edits or after 30 seconds of continuous edits
+when online and ready. Edits during an upload are grouped into the next sync.
+Reopening the app or reconnecting checks the saved budget against Drive.
 The first upload to an empty Drive requires confirmation. When local and remote
 budgets differ without a usable synchronization anchor, choose which version to
 keep; there is no automatic merge. A concurrent write can produce a conflict,

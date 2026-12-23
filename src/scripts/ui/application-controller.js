@@ -1,4 +1,4 @@
-import { loadData, saveData, createEmptyBudget } from '../core/operations.js';
+import { loadData, saveData, createEmptyBudget, STORAGE_KEY } from '../core/operations.js';
 import { esc, btn } from './components.js';
 import { updateNotifications } from './alerts.js';
 
@@ -15,7 +15,12 @@ export function createApplicationController({model,connection,app,toastElement,v
     toastElement.className=`visible ${isError?'error':''}`;updateNotifications();clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toastElement.className='';updateNotifications();},5000);}
   function mutate(change,message='Enregistré sur cet appareil.',undo){
     if(model.loadError)throw new Error('Importez une sauvegarde valide avant de modifier le budget.');
-    if(connection.busy)throw new Error('Attendez la fin de la synchronisation.');
+    if(connection.busy && !connection.syncing)throw new Error('Réinitialisation en cours.');
+    const stored = localStorage.getItem(STORAGE_KEY);
+    const current = JSON.stringify(model.data);
+    if (stored !== null && stored !== current && JSON.stringify(JSON.parse(stored)) !== current) {
+      throw new Error('Le budget a changé dans un autre onglet. Rechargez la page avant de continuer.');
+    }
     const previous=structuredClone(model.data);
     try{change();saveData(model.data);}catch(error){model.data=previous;throw error;}
     connection.locallyModified=true;render();showToast(message,false,undo);onDataChanged();

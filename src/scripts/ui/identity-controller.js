@@ -3,6 +3,11 @@ import { renderIdentityProfile, parseIdentitySession } from './identity-profile.
 import { synchronizeIdentity, getIdentitySyncInfo } from '../services/identity-sync.js';
 import * as legacy from '../core/storage.js';
 
+class SupersededRead extends Error {}
+
+const SYNC_DELAY_MS = 3_000;
+const MAX_WAIT_MS = 30_000;
+
 export function createIdentityController({model,connection,identityApi,syncChoiceDialog,render,showToast,operations=legacy}){
   const {saveData,normalizeImport,STORAGE_KEY='pecule:budget:v1'}=operations;
   let identityError=null;
@@ -10,8 +15,9 @@ export function createIdentityController({model,connection,identityApi,syncChoic
   let sessionRefreshPromise=null;
   let driveReconnectUserId=null;
   let tracking=false;
-  let syncScheduled=false;
-  let pendingSync=false;
+  let syncTimer;
+  let pendingEdit = null;
+  let checkRequested = false;
   let syncFailed=false;
   let syncCancelled=false;
   let resumeAfterOffline=false;
@@ -36,7 +42,7 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     if(!connection.sessionState.driveConnected)return 'Accès à autoriser';
     if(connection.busy)return 'Synchronisation…';
     if(syncFailed)return 'À synchroniser';
-    return connection.locallyModified?'Modifications locales':'Connecté';
+    return connection.locallyModified?'Modifications en attente':'Connecté';
   }
 
   function updateDriveStatus() {
@@ -78,6 +84,8 @@ export function createIdentityController({model,connection,identityApi,syncChoic
         : driveReconnectRequired ? 'Compte connecté · réautorisation Drive requise'
         : !connection.sessionState.driveConnected ? 'Compte connecté · autorisation Drive requise'
         : syncFailed ? 'Synchronisation à reprendre dans les paramètres'
+        : connection.busy ? 'Synchronisation en cours…'
+        : connection.locallyModified ? 'Modifications en attente'
         : 'Google Drive connecté · prêt à synchroniser';
       const meta=document.querySelector('#driveMeta');
       const anchor=getIdentitySyncInfo({ storage:localStorage, appId:identityApi.appId, userId:connection.sessionState.user?.id });
@@ -95,7 +103,7 @@ export function createIdentityController({model,connection,identityApi,syncChoic
       checking: identityChecking,
       error: identityError,
       locallyModified:connection.locallyModified,
-      syncing:connection.busy,
+      syncing:connection.busy || (checkRequested && canSync()),
       driveReconnectRequired:connection.sessionState.authenticated&&driveReconnectUserId===connection.sessionState.user?.id,
       syncFailed,
     });
@@ -123,12 +131,14 @@ export function createIdentityController({model,connection,identityApi,syncChoic
         else driveReconnectUserId=null;
         connection.sessionState=session;
         identityError=null;
-        const shouldResume = pendingSync || (resumeAfterOffline && !syncCancelled)
+        const shouldResume = (resumeAfterOffline && !syncCancelled)
           || !previous.authenticated || !previous.driveConnected
           || previous.user?.id!==session.user?.id
           || (syncFailed && !syncCancelled && !connection.busy);
         resumeAfterOffline=false;
-        if(tracking&&session.authenticated&&session.driveConnected&&shouldResume)scheduleAutomaticSync();
+        if (tracking && session.authenticated && session.driveConnected && shouldResume) {
+          checkRequested = true;
+        }
       } catch(error) {
         // Une indisponibilité de l’API ne prouve pas que Google a déconnecté l'utilisateur.
         identityError=error.message;
@@ -136,6 +146,7 @@ export function createIdentityController({model,connection,identityApi,syncChoic
       } finally {
         identityChecking=false;
         sessionRefreshPromise=null;
+        armSyncTimer();
         updateDriveStatus();
       }
       return connection.sessionState;
@@ -214,28 +225,46 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     });
   }
   function scheduleAutomaticSync() {
-    pendingSync=true;
-    if(isOffline()||syncScheduled||connection.busy)return;
-    syncScheduled=true;
-    setTimeout(()=>{
-      syncScheduled=false;
-      if(isOffline()||connection.busy||identityChecking||!pendingSync)return;
-      // Preserve the pending local edit until a verified Drive session is available.
-      if(model.loadError||identityError||!connection.sessionState.authenticated||!connection.sessionState.driveConnected)return;
-      pendingSync=false;
-      void driveAction('auto',true);
-    },0);
+    checkRequested = false;
+    const now = Date.now();
+    const firstEdit = pendingEdit?.firstEdit ?? now;
+    pendingEdit = {
+      firstEdit,
+      due: Math.min(now + SYNC_DELAY_MS, firstEdit + MAX_WAIT_MS),
+      serialized: connection.syncing ? JSON.stringify(model.data) : null,
+    };
+    armSyncTimer();
   }
+
+  function canSync() {
+    const session = connection.sessionState;
+    return !isOffline() && !connection.busy && !identityChecking && !identityError
+      && !model.loadError && session.authenticated && session.driveConnected;
+  }
+
+  function armSyncTimer() {
+    clearTimeout(syncTimer);
+    if (!canSync() || (!pendingEdit && !checkRequested)) return;
+    // Focus and session checks must not restart the debounce window.
+    const delay = checkRequested ? 0 : Math.max(0, pendingEdit.due - Date.now());
+    syncTimer = setTimeout(() => {
+      if (canSync()) void driveAction('auto', true);
+    }, delay);
+  }
+
   async function driveAction(mode,automatic=false) {
     if(!requireNetwork(automatic))return;
     if (connection.busy) return;
     if (model.loadError) {if(!automatic)showToast('Importez une sauvegarde valide avant de synchroniser.',true);return;}
     if (!connection.sessionState.authenticated) {startLogin();return;}
     if (!connection.sessionState.driveConnected) {startDriveConsent();return;}
-    pendingSync=false;
+    clearTimeout(syncTimer);
+    pendingEdit = null;
+    checkRequested = false;
     syncFailed=false;
     syncCancelled=false;
     connection.busy=true;
+    connection.syncing=true;
     updateDriveStatus();
     const userId=connection.sessionState.user.id;
     let expectedLocal;
@@ -243,13 +272,15 @@ export function createIdentityController({model,connection,identityApi,syncChoic
     const assertCurrent=()=>{
       if(isOffline())throw new Error('Connexion interrompue.');
       if(!connection.sessionState.authenticated||connection.sessionState.user?.id!==userId||!connection.sessionState.driveConnected||
-        localStorage.getItem(STORAGE_KEY)!==expectedLocal||JSON.stringify(model.data)!==expectedModel) {
+        localStorage.getItem(STORAGE_KEY)!==(pendingEdit?.serialized ?? expectedLocal)||
+        JSON.stringify(model.data)!==(pendingEdit?.serialized ?? expectedModel)) {
         throw new Error('La session ou le budget local a changé. Rechargez la page avant de synchroniser.');
       }
     };
     try {
       expectedLocal=localStorage.getItem(STORAGE_KEY);
       expectedModel=JSON.stringify(model.data);
+      const snapshot = JSON.parse(expectedModel);
       const currentSession=parseIdentitySession(await identityApi.getSession());
       if(isOffline())throw new Error('Connexion interrompue.');
       if(currentSession.authenticated&&currentSession.user.id===userId&&!currentSession.driveConnected) {
@@ -270,11 +301,24 @@ export function createIdentityController({model,connection,identityApi,syncChoic
         userId,
         mode,
         storage:localStorage,
-        normalize:normalizeImport, getData:()=>model.data,
+        normalize:normalizeImport, getData:()=>snapshot,
         localDataMissing:expectedLocal===null,
         assertCurrent,
-        setData:incoming=>{saveData(incoming);model.data=incoming;expectedLocal=localStorage.getItem(STORAGE_KEY);expectedModel=JSON.stringify(model.data);render();},
-        choose:requestSyncChoice,
+        setData: incoming => {
+          // A download must never replace a newer edit made during the read.
+          if (pendingEdit) throw new SupersededRead();
+          saveData(incoming);
+          model.data = incoming;
+          expectedLocal = localStorage.getItem(STORAGE_KEY);
+          expectedModel = JSON.stringify(model.data);
+          render();
+        },
+        choose: async request => {
+          if (pendingEdit) throw new SupersededRead();
+          const choice = await requestSyncChoice(request);
+          if (pendingEdit) throw new SupersededRead();
+          return choice;
+        },
       });
       const messages={
         created:'Première sauvegarde créée dans Google Drive.',
@@ -283,12 +327,13 @@ export function createIdentityController({model,connection,identityApi,syncChoic
         identical:'Votre budget local et Drive sont identiques.',
         cancel:'Synchronisation annulée : aucune donnée remplacée.',
       };
-      connection.locallyModified=result==='cancel';
+      connection.locallyModified=Boolean(pendingEdit)||result==='cancel';
       syncFailed=result==='cancel';
       syncCancelled=result==='cancel';
-      if(!automatic||result!=='identical')showToast(messages[result]||'Synchronisation terminée.');
+      if(!automatic||result==='cancel')showToast(messages[result]||'Synchronisation terminée.');
       updateDriveStatus();
     } catch(error) {
+      if (error instanceof SupersededRead) return;
       syncFailed=true;
       connection.locallyModified=true;
       if(isOffline())showToast('Connexion interrompue · budget local conservé.',true);
@@ -301,7 +346,12 @@ export function createIdentityController({model,connection,identityApi,syncChoic
         }
         showToast('Accès Drive refusé ou expiré. Réautorisez Google Drive dans Paramètres.',true);
       } else showToast(`Google Drive : ${error.message}`,true);
-    } finally {connection.busy=false;updateDriveStatus();if(pendingSync)scheduleAutomaticSync();}
+    } finally {
+      connection.syncing=false;
+      connection.busy=false;
+      updateDriveStatus();
+      armSyncTimer();
+    }
   }
 
 
