@@ -103,6 +103,11 @@ at one pixel per cell. Its poses and timings live in `scripts/build-squirrel.js`
 (Node.js 20.15 or newer). After editing them, run `npm run build:squirrel` and
 commit the image. Visitors who ask for reduced motion get the still `pecule.svg`.
 
+`src/scripts/ui/render-motion.js` animates page changes, tabs, progress bars, the
+yearly chart and the expense ring. Every render replaces the page markup, so the
+module reads the displayed state first and animates only what changed. Durations
+and distances are set in that file. Reduced motion shows the final state at once.
+
 ## Offline use
 
 Open the production build online at least once. Wait for **Disponible hors

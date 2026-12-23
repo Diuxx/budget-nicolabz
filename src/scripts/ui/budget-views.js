@@ -56,7 +56,7 @@ export function createBudgetViews({ model, presentation }) {
       .sort((a, b) => b[1] - a[1]);
     const stops = parts.map(([c, n]) => `${color(c.id)} ${v}% ${(v += (100 * n) / total)}%`).join(',');
     return panel(
-      `<h2>Répartition des dépenses</h2>${total ? `<div class="ring" style="background:conic-gradient(${stops})"><div><small>Dépenses</small><b>${money(total)}</b></div></div>${parts.map(([c, n]) => line(`<i class="dot" style="background:${color(c.id)}"></i>${esc(c.name)}`, money(n))).join('')}` : '<p class="empty">Aucune dépense ce mois-ci.</p>'}`,
+      `<h2>Répartition des dépenses</h2>${total ? `<div class="ring" style="--slices:conic-gradient(${stops})"><div><small>Dépenses</small><b>${money(total)}</b></div></div>${parts.map(([c, n]) => line(`<i class="dot" style="background:${color(c.id)}"></i>${esc(c.name)}`, money(n))).join('')}` : '<p class="empty">Aucune dépense ce mois-ci.</p>'}`,
     );
   }
   function entry({ item: r, kind }) {
