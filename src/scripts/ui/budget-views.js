@@ -28,7 +28,9 @@ export function createBudgetViews({ model, presentation }) {
       ) % colors.length
     ];
   function hero(all) {
-    return `<section class="hero">${land}${sq('hide-money', model.hidden ? 'eye-off' : 'eye', 'Masquer ou afficher les montants')}<small>Reste disponible en fin de mois</small><h1 class="balance-${marginStatus(all.margin, model.data)}">${money(all.margin)}</h1><div class="split">${Object.entries(
+    // Each render replaces the markup: resuming from the page clock keeps the scenery from jumping back.
+    const sceneTime = (performance.now() / 1000).toFixed(2);
+    return `<section class="hero" style="--scene-time:-${sceneTime}s">${land}${sq('hide-money', model.hidden ? 'eye-off' : 'eye', 'Masquer ou afficher les montants')}<small>Reste disponible en fin de mois</small><h1 class="balance-${marginStatus(all.margin, model.data)}">${money(all.margin)}</h1><div class="split">${Object.entries(
       metrics,
     )
       .map(([k, t]) => `<div><small>${t}</small><b>${money(all[k])}</b></div>`)
