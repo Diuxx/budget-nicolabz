@@ -85,9 +85,21 @@
   color: var(--muted);
   min-height: 40px;
 }
+.preferences .nz-segmented-control {
+  isolation: isolate;
+}
 .preferences .nz-segmented-control [aria-pressed='true'] {
-  background: var(--paper);
+  position: relative;
+  background: none;
   color: var(--ink);
+}
+.preferences .nz-segmented-control [aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--paper);
   box-shadow: 0 1px 5px #0001;
 }
 .preferences .nz-segmented-control b {

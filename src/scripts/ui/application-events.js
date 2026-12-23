@@ -153,5 +153,5 @@ export function bindApplicationEvents({operations=legacy,formDialog,model,presen
       resetDialog.querySelector('#confirmFullReset').disabled=event.target.value.trim()!=='EFFACER';
     });
     importInput.addEventListener('change',importBudget);
-    if(!controller.router) window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(allowedViews.has(view)){model.currentView=view;render();}});
+    if(!controller.router) window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(allowedViews.has(view)&&view!==model.currentView){model.currentView=view;render();}});
 }

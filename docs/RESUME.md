@@ -13,6 +13,7 @@
 - `index.html`, `_includes/`, and `_data/` define the page and templates.
   `src/scripts/ui/app.js` assembles the UI; `core/` holds budget logic and
   storage, while `services/` integrates the separate Nicolabz Identity API.
+  `ui/render-motion.js` animates the difference between two renders.
 - Eleventy injects `core/operations.js` into the data and Identity controllers.
   It stores v2 separately under `pecule:budget:v2`. Each entry has one amount,
   one nullable date and an explicit clearing flag. Angular uses the original

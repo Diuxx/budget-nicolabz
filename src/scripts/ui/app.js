@@ -6,7 +6,8 @@ import { IDENTITY_BASE_URL, IDENTITY_APP_ID } from '../config/identity.js';
 import { createBudgetPresentation } from './budget-presentation.js';
 import { createBudgetViews } from './budget-views.js';
 import { createManagementViews } from './management-views.js';
-import { createApplicationController } from './application-controller.js';
+import { allowedViews, createApplicationController } from './application-controller.js';
+import { createRenderMotion } from './render-motion.js';
 import { createFormDialog } from './form-dialog.js';
 import { createOperationForms } from './operation-forms.js';
 import { createManagementForms } from './management-forms.js';
@@ -34,9 +35,11 @@ const views = {
   projects:managementViews.renderProjects, accounts:managementViews.renderAccounts,
   settings:()=>settings.view(),
 };
+const app = document.querySelector('#app');
+const motion = createRenderMotion({app,viewOrder:[...allowedViews],getView:()=>model.currentView});
 // Le callback est exécuté après la composition, au premier rendu.
 const controller = createApplicationController({model,connection,views,
-  app:document.querySelector('#app'),toastElement:document.querySelector('#toast'),
+  app,motion,toastElement:document.querySelector('#toast'),
   onRendered:()=>identity.updateDriveStatus(),
   onDataChanged:()=>identity.scheduleAutomaticSync(),
 });

@@ -4,7 +4,7 @@ import { updateNotifications } from './alerts.js';
 
 export const allowedViews=new Set(['dashboard','budget','analytics','transactions','projects','accounts','settings']);
 
-export function createApplicationController({model,connection,app,toastElement,views,onRendered,onDataChanged=()=>{}}){
+export function createApplicationController({model,connection,app,toastElement,views,motion,onRendered,onDataChanged=()=>{}}){
   let toastTimer;
   function showToast(message,isError=false,undo){toastElement.textContent=message;if(undo){
       const button=document.createElement('button');
@@ -32,8 +32,10 @@ export function createApplicationController({model,connection,app,toastElement,v
     if(view)setView(view);else render();
   }
   function render(){
+    const animateRender=motion?.capture();
     document.querySelectorAll('[data-view]').forEach(button=>{button.classList.toggle('active',button.dataset.view===model.currentView);button.setAttribute('aria-current',button.dataset.view===model.currentView?'page':'false');});
     app.innerHTML=model.loadError?`<section class="panel period-empty"><h1>La sauvegarde n’a pas pu être ouverte</h1><p>${esc(model.loadError)}</p><p>Les données enregistrées sont conservées. Vous pouvez récupérer la sauvegarde d’origine ou importer un fichier valide.</p><div class="inline-actions">${btn('export-original','Récupérer l’ancienne sauvegarde','secondary')}${btn('import','Importer un JSON','primary')}</div></section>`:views[model.currentView]();
+    animateRender?.();
     onRendered();
   }
 

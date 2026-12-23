@@ -287,8 +287,28 @@
   white-space: nowrap;
 }
 .op .tabs .chosen {
-  background: var(--paper);
+  background: none;
   color: var(--ink);
+}
+/* The active background is a separate layer, so it can slide without moving the label. */
+.op .tabs,
+.nz-top-nav {
+  isolation: isolate;
+}
+.op .tabs .chosen,
+.nz-app-shell .nz-top-nav .nz-nav-link.active {
+  position: relative;
+}
+.op .tabs .chosen::before,
+.nz-app-shell .nz-top-nav .nz-nav-link.active::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+}
+.op .tabs .chosen::before {
+  background: var(--paper);
   box-shadow: 0 1px 5px #0001;
 }
 .op .item {
@@ -362,6 +382,8 @@
 .op .progress div {
   background: #549474;
   height: 100%;
+  /* A transform, unlike a width, is animated without recalculating the layout. */
+  transform: translateX(calc(var(--value) - 100%));
   border-radius: 10px;
 }
 .op .line {
@@ -373,7 +395,15 @@
 .op .full {
   width: 100%;
 }
+@property --sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
 .op .ring {
+  background:
+    conic-gradient(transparent var(--sweep), var(--soft) 0),
+    var(--slices);
   width: 138px;
   height: 138px;
   border-radius: 50%;
@@ -484,6 +514,7 @@ dialog.op::backdrop {
   font-size: 11px;
 }
 .op .chart i {
+  transform-origin: bottom;
   background: #79a893;
   width: 70%;
   border-radius: 5px;
@@ -813,8 +844,11 @@ dialog.op {
   max-width: 1168px;
 }
 .nz-app-shell .nz-top-nav .nz-nav-link.active {
-  background: var(--color-success-surface);
+  background: none;
   color: var(--accent);
+}
+.nz-app-shell .nz-top-nav .nz-nav-link.active::before {
+  background: var(--color-success-surface);
 }
 .op .hero h1.balance-positive {
   color: white;

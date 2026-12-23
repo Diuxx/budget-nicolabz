@@ -19,7 +19,7 @@ const btn = (a, t, c = '', label = '', attrs = '') =>
 const panel = (s) => `<section class="panel pad">${s}</section>`;
 const line = (label, value) => `<div class="split line"><span>${label}</span><b>${value}</b></div>`;
 const progress = (v, total) =>
-  `<div class="progress"><div style="width:${total ? Math.min(100, (v / total) * 100) : 0}%"></div></div>`;
+  `<div class="progress" style="--value:${total ? Math.max(0, Math.min(100, (v / total) * 100)) : 0}%"><div></div></div>`;
 const price = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
   currency: 'EUR',
