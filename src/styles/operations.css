@@ -125,6 +125,101 @@
   height: 100%;
   z-index: -1;
 }
+/* Only transforms are animated, so browsers can run the scenery off the main thread. */
+@media (prefers-reduced-motion: no-preference) {
+  .op .hero :is(.tree, .bird, .bird-drift, .wing) {
+    will-change: transform;
+    animation: 7s ease-in-out var(--scene-time, 0s) infinite;
+  }
+  .op .hero .tree {
+    animation-name: tree-sway;
+    /* The offset grows along the slope, so gusts travel through the forest. */
+    animation-delay: calc(var(--scene-time, 0s) - 7s + var(--tree) * 0.13s);
+  }
+  .op .hero .bird {
+    animation-name: bird-roam;
+    animation-duration: 38s;
+  }
+  .op .hero .bird-drift {
+    animation-name: bird-drift;
+    animation-duration: 11s;
+  }
+  .op .hero .wing {
+    --wing-side: 1;
+    animation-name: wing-flap;
+    animation-duration: 3.4s;
+  }
+  .op .hero .wing-right {
+    --wing-side: -1;
+  }
+  .op .hero .bird + .bird {
+    animation-duration: 47s;
+  }
+  .op .hero .bird + .bird .bird-drift {
+    animation-duration: 8.5s;
+  }
+  .op .hero .bird + .bird .wing {
+    animation-duration: 2.9s;
+  }
+}
+@keyframes tree-sway {
+  0%,
+  100% {
+    transform: skewX(0deg);
+  }
+  20% {
+    transform: skewX(-9deg);
+  }
+  34% {
+    transform: skewX(-4deg);
+  }
+  50% {
+    transform: skewX(-11deg);
+  }
+  78% {
+    transform: skewX(3deg);
+  }
+}
+/* The range keeps the birds clear of the visibility button on the right. */
+@keyframes bird-roam {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  35% {
+    transform: translateX(105px);
+  }
+  80% {
+    transform: translateX(-75px);
+  }
+}
+@keyframes bird-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-22px);
+  }
+  70% {
+    transform: translateY(9px);
+  }
+}
+/* A few wing beats followed by a glide. */
+@keyframes wing-flap {
+  0%,
+  16%,
+  32%,
+  48%,
+  100% {
+    transform: rotate(0deg);
+  }
+  8%,
+  24%,
+  40% {
+    transform: rotate(calc(var(--wing-side) * -38deg));
+  }
+}
 .op .hero h1 {
   font-size: 40px;
   margin: 2px 0 18px;
