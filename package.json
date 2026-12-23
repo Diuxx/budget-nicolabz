@@ -8,6 +8,7 @@
   },
   "scripts": {
     "sync:design-system": "node scripts/sync-design-system.js",
+    "build:squirrel": "node scripts/build-squirrel.js",
     "prebuild": "node scripts/build-budget-schema.js",
     "pretest": "node scripts/build-budget-schema.js",
     "dev": "eleventy --serve --port=8081",

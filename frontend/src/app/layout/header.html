@@ -6,7 +6,10 @@
   [routerLink]="store.link('dashboard')"
   aria-label="Pécule, accueil"
 >
-  <img class="nz-brand-mark" src="./assets/brand/pecule.svg" width="34" height="34" alt="" />
+  <picture class="brand-squirrel">
+    <source media="(prefers-reduced-motion: reduce)" srcset="./assets/brand/pecule.svg" />
+    <img class="nz-brand-mark" src="./assets/brand/pecule-idle.png" width="34" height="34" alt="" />
+  </picture>
   Pécule
 </a>
 <nav class="nz-top-nav" aria-label="Navigation principale">

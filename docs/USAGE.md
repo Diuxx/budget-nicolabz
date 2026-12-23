@@ -98,6 +98,11 @@ content type. It references PNG icons in `assets/brand/` derived from
 Eleventy copies these files during the build. Local development on
 `http://localhost:8081` also provides a secure context for installation tests.
 
+The header shows `pecule-idle.png`, an animated version of the squirrel drawn
+at one pixel per cell. Its poses and timings live in `scripts/build-squirrel.js`
+(Node.js 20.15 or newer). After editing them, run `npm run build:squirrel` and
+commit the image. Visitors who ask for reduced motion get the still `pecule.svg`.
+
 ## Offline use
 
 Open the production build online at least once. Wait for **Disponible hors
