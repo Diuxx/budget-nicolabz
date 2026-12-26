@@ -14,6 +14,7 @@ function createWorker({ failInstall = false } = {}) {
   const precachedRequests = [];
   const networkRequests = [];
   let claimed = false;
+  let skippedWaiting = false;
   const caches = {
     async open(name) {
       if (!buckets.has(name)) buckets.set(name, new Map());
@@ -33,6 +34,7 @@ function createWorker({ failInstall = false } = {}) {
   const self = {
     registration: { scope },
     clients: { async claim() { claimed = true; } },
+    skipWaiting() { skippedWaiting = true; },
     addEventListener(type, handler) { handlers[type] = handler; },
   };
   runInNewContext('const RELEASE = ' + JSON.stringify(release) + ';\n' + workerSource, {
@@ -52,7 +54,11 @@ function createWorker({ failInstall = false } = {}) {
     });
     return promise;
   }
-  return { buckets, caches, precachedRequests, networkRequests, lifecycle, request, get claimed() { return claimed; } };
+  function message(data) { handlers.message({ data }); }
+  return {
+    buckets, caches, precachedRequests, networkRequests, lifecycle, request, message,
+    get claimed() { return claimed; }, get skippedWaiting() { return skippedWaiting; },
+  };
 }
 
 test('installation precaches only public release files without sending login credentials', async () => {
@@ -79,6 +85,15 @@ test('activation removes only obsolete caches owned by this application scope', 
   await worker.lifecycle('activate');
   assert.deepEqual(await worker.caches.keys(), [cacheName, ...unrelated]);
   assert.equal(worker.claimed, true);
+});
+
+test('a new release waits until the user asks to activate it', async () => {
+  const worker = createWorker();
+  await worker.lifecycle('install');
+  worker.message('unrelated');
+  assert.equal(worker.skippedWaiting, false);
+  worker.message('activate-release');
+  assert.equal(worker.skippedWaiting, true);
 });
 
 test('offline navigation and known assets use the matching cached release', async () => {
