@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./styles/period-budget.css">
   <link rel="stylesheet" href="./styles/operations.css">
   <link rel="stylesheet" href="./styles/settings.css">
+  <link rel="stylesheet" href="./styles/background.css">
   <script type="module" src="./scripts/ui/app.js"></script>
   {% if eleventy.env.runMode == "build" %}
   <script type="module" src="./scripts/pwa/register.js"></script>
@@ -36,6 +37,7 @@
   <div class="nz-app-shell">
     <div class="nz-app-decoration" aria-hidden="true">
       <div class="nz-spectrum"><div class="nz-spectrum__shape"></div></div>
+      <canvas id="background" hidden></canvas>
     </div>
     {% include "components/header.njk" %}
     <p class="offline-banner" id="offlineBanner" role="status" hidden>Hors connexion · vos modifications restent sur cet appareil.</p>

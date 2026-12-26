@@ -3,6 +3,13 @@ import { esc } from './components.js';
 import { marginStatus, marginThresholds, DEFAULT_MARGIN_THRESHOLDS } from '../core/margin-thresholds.js';
 import { REFERENCE_ICONS as palette, fold, usageCounts } from '../core/references.js';
 import { saveReference, prepareReferenceRemoval } from '../core/budget-editing.js';
+import {
+  BACKGROUND_MODES,
+  backgroundMode,
+  previewBackground,
+  setBackgroundMode,
+} from './background/background.js';
+import { SCENE_NAMES, SEASON_PERIODS, eventPeriods } from './background/calendar.js';
 
 const btn = (action, text, classes = '', label = '') =>
   `<button type="button" class="${classes}" data-setting="${action}" ${label ? 'aria-label="' + esc(label) + '"' : ''}>${text}</button>`;
@@ -66,7 +73,7 @@ export function createSettings({ model, controller, identity }) {
   function view() {
     const { warning: low, positive: high } = limits();
     const references = [model.data.expenseCategories, model.data.incomeTypes];
-    const labels = ['Listes', 'Seuils', 'Données'];
+    const labels = ['Listes', 'Seuils', 'Données', 'Apparence'];
     return `<div class="op preferences"><div class="split pageTitle"><h1>Paramètres</h1></div>
  <div class="setNav">${labels.map((t, i) => `<button type="button" data-setting="section:${i}" aria-pressed="${section === i}" class="${section === i ? 'here' : ''}">${t}</button>`).join('')}</div>
  <div class="settings"><div class="stack ${section === 0 ? 'selected' : ''}"><section class="panel pad">
@@ -82,7 +89,9 @@ export function createSettings({ model, controller, identity }) {
  <div class="drive">${icon('cloud')}<div class="txt">Google Drive<small id="driveSummary">Vérification…</small></div>${btn('drive', 'Gérer', 'border')}</div>
  ${itemRow('exports', 'download', 'Exporter', 'Sauvegarde JSON ou tableau Excel')}
  ${itemRow('imports', 'upload', 'Importer', 'Restaurer un budget JSON')}
- <details class="nz-accordion"><summary>Options avancées</summary><div class="toolsRow">${localStorage.getItem('pecule:budget:v1') || model.data.migration ? button('export-original', icon('clock') + 'Sauvegarde avant migration', 'nz-list-row') : ''}${button('demo', icon('refresh-cw') + 'Charger un exemple', 'nz-list-row')}${button('reset-open', icon('trash-2') + 'Réinitialiser mes données', 'nz-list-row danger')}</div></details></section></div></div></div>`;
+ <details class="nz-accordion"><summary>Options avancées</summary><div class="toolsRow">${localStorage.getItem('pecule:budget:v1') || model.data.migration ? button('export-original', icon('clock') + 'Sauvegarde avant migration', 'nz-list-row') : ''}${button('demo', icon('refresh-cw') + 'Charger un exemple', 'nz-list-row')}${button('reset-open', icon('trash-2') + 'Réinitialiser mes données', 'nz-list-row danger')}</div></details></section>
+ <section class="panel pad ${section === 3 ? 'selected' : ''}"><h2>Apparence</h2>
+ ${itemRow('background', 'sun', 'Fond animé', BACKGROUND_MODES.find(([mode]) => mode === backgroundMode())[1])}</section></div></div></div>`;
   }
   function editRef(index) {
     const ref = collection()[index],
@@ -169,6 +178,20 @@ export function createSettings({ model, controller, identity }) {
         $('.feedback').textContent = error.message;
       }
     };
+  }
+  function backgroundMenu() {
+    const periods = { ...SEASON_PERIODS, ...eventPeriods(new Date()) };
+    const scenes = Object.entries(SCENE_NAMES).map(
+      ([scene, name]) =>
+        `<option value="${scene}">${periods[scene] ? `${name} · ${periods[scene]}` : name}</option>`,
+    );
+    show(
+      'Fond animé',
+      `<p>Dessiné derrière les pages selon la date. Réglage propre à cet appareil.</p>
+ <div class="nz-segmented-control" role="group" aria-label="Fond animé">${BACKGROUND_MODES.map(([mode, name]) => `<button type="button" data-setting="backgroundMode:${mode}" aria-pressed="${mode === backgroundMode()}">${name}</button>`).join('')}</div>
+ <label>Aperçu d’un fond<select id="backgroundScene">${scenes.join('')}</select></label>
+ <div class="actions"><span></span>${btn('previewBackground', 'Voir l’aperçu', 'primary')}</div>`,
+    );
   }
   function driveMenu() {
     show(
@@ -262,6 +285,16 @@ export function createSettings({ model, controller, identity }) {
         form.oninput();
         return;
       }
+      case 'background':
+        return backgroundMenu();
+      case 'backgroundMode':
+        setBackgroundMode(arg);
+        backgroundMenu();
+        break;
+      case 'previewBackground':
+        previewBackground($('#backgroundScene').value);
+        modal.close();
+        return;
       case 'exports':
         return show(
           'Exporter',
