@@ -1,0 +1,19 @@
+/* Animated background, faded to keep the content readable. */
+#background {
+  position: fixed;
+  inset: 0 0 var(--nz-mobile-nav-space, 0px);
+  width: 100%;
+  height: calc(100% - var(--nz-mobile-nav-space, 0px));
+  opacity: 0.5;
+}
+.nz-app-decoration:has(#background:not([hidden])) {
+  display: block;
+}
+/* The canvas replaces the static color halo. */
+.nz-app-decoration:has(#background) .nz-spectrum {
+  display: none;
+}
+/* The page wrapper would otherwise hide the canvas. Dialogs also use .op and stay opaque. */
+#app > .op {
+  background: none;
+}
