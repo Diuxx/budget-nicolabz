@@ -41,6 +41,10 @@
     </div>
     {% include "components/header.njk" %}
     <p class="offline-banner" id="offlineBanner" role="status" hidden>Hors connexion · vos modifications restent sur cet appareil.</p>
+    <div class="offline-banner update-banner" id="updateBanner" role="status" hidden>
+      <span>Nouvelle version disponible</span>
+      <button class="button button-primary button-compact" id="updateReload" type="button">Recharger</button>
+    </div>
     <main class="nz-main" id="app" tabindex="-1" aria-live="off">{{ content | safe }}</main>
     {% include "components/footer.njk" %}
   </div>

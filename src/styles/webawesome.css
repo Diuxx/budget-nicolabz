@@ -92,6 +92,7 @@ wa-select:focus-within::part(combobox) {
   color: var(--color-text-secondary);
   font-size: 13px;
 }
+.update-banner { width: fit-content; max-width: calc(100% - 28px); margin: 12px auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .offline-banner[hidden] { display: none; }
 #saveIndicator[data-state="offline"] { color: var(--color-text-secondary); }
 #saveIndicator[data-state="offline"] .save-dot { background: #929c96; }

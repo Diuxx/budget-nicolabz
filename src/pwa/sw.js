@@ -20,7 +20,11 @@ self.addEventListener('install', event => {
   })());
 });
 
-// Do not skip the waiting phase: open tabs keep their coherent release until closed.
+// Never skip the waiting phase on install: open tabs keep their coherent release until the user asks to reload.
+self.addEventListener('message', event => {
+  if (event.data === 'activate-release') self.skipWaiting();
+});
+
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const names = await caches.keys();

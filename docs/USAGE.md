@@ -27,8 +27,8 @@ are written to the ignored `frontend/test-results/` directory.
 
 For manual offline tests run `node scripts/preview.mjs` from `frontend/` after
 the production build and open [http://127.0.0.1:4180](http://127.0.0.1:4180).
-Wait for offline readiness before disconnecting. Close all Pécule tabs when
-switching releases so the new service worker can activate.
+Wait for offline readiness before disconnecting. When switching releases, use
+**Recharger** in the update banner so the new service worker can activate.
 
 ### Angular hosting
 
@@ -158,8 +158,11 @@ native JavaScript; only the UI vendor assets are bundled with esbuild.
 
 The build generates `dist/sw.js` from `src/pwa/sw.js` with a hash of the
 actual public release files. An update installs completely before it can
-activate; close all open Pécule windows/tabs and reopen online to use a
-newly prepared release. Older Pécule caches for the same scope are removed
+activate. Pécule checks for one on load and when the app returns to the
+foreground, then shows **Nouvelle version disponible**. **Recharger** activates
+it and reloads that tab; other open tabs show the same banner and reload only
+when asked. A plain browser reload keeps the previous release. Tabs opened
+before this banner existed must all be closed once to update. Older Pécule caches for the same scope are removed
 only after successful activation. The worker does not intercept unrelated
 URLs or cache remote requests.
 
