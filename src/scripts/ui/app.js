@@ -15,9 +15,12 @@ import { createIdentityController } from './identity-controller.js';
 import { createDataTools } from './data-tools.js';
 import { bindApplicationEvents } from './application-events.js';
 import { updateNotifications } from './alerts.js';
+import { endBackgroundPreview, initializeBackground } from './background/background.js';
 
 window.nicolabzTheme.initializeToggle(document.querySelector('[data-theme-toggle]'));
 window.nicolabzComponents.initializeDropdown(document.querySelector('#profileMenu'));
+initializeBackground();
+window.addEventListener('hashchange', endBackgroundPreview);
 
 const model = {data:undefined,currentView:'dashboard',status:0,query:'',categoryFilter:'',kindFilter:'',selectedPeriod:currentPeriodKey(),fundingFilter:'all',loadError:null};
 const connection = {online:navigator.onLine,busy:false,locallyModified:false,sessionState:{authenticated:false,user:null,driveConnected:false}};

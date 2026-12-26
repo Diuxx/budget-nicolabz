@@ -194,6 +194,21 @@ The app shell, theme, icons, components and tables use Nicolabz Design System
 On screens up to 590 px wide, the bottom bar shows four views and **Plus**.
 Open **Plus** for projects, accounts and settings.
 
+## Animated background
+
+The Eleventy pages show a scene behind their content: the season, or an event for
+a few days. Open **Paramètres → Apparence → Fond animé** and choose **Désactivé**,
+**Saisons** or **Saisons et fêtes** (default). The choice is stored in this browser
+and is not part of backups or Drive synchronization. **Voir l’aperçu** shows any
+scene until you open another page. The Angular preview does not have it.
+
+Scenes are drawn at 30 images per second at most and stop while the tab is hidden.
+With reduced motion set on the device, the scene is a still image.
+
+The scenes and dates come from Cortex, through Batch & Co. Lunar New Year, Eid, Holi
+and Diwali use a table that ends in 2031. Add the next years to `MOVABLE_EVENTS` in
+`src/scripts/ui/background/calendar.js`. A test fails when no future year is left.
+
 ## Backups, import, and reset
 
 Use **Paramètres → Données et sauvegardes** to export or import a JSON budget
