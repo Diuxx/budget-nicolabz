@@ -1,6 +1,6 @@
 import { normalizeImport } from '../core/operations.js';
 import { MONTHS } from '../core/model.js';
-import { periodTotals } from '../core/period-model.js';
+import { periodTotals, committedAmount } from '../core/period-model.js';
 
 export async function createExcelBudget(data,ExcelJS,template){
   data=normalizeImport(data);
@@ -44,7 +44,7 @@ export async function createExcelBudget(data,ExcelJS,template){
         const key=identity+ordinal;
         if(!lines.has(key))lines.set(key,{label,name:entry.name,account:accountName(entry.accountId),source,all:Array(12).fill(null),cleared:Array(12).fill(null)});
         const line=lines.get(key),month=Number(period.date.slice(5))-1;
-        line.all[month]=entry.amount;line.cleared[month]=entry.isCleared?'Oui':'Non';
+        line.all[month]=committedAmount(entry);line.cleared[month]=entry.isCleared?'Oui':'Non';
       }
     }
     sheet.addRow([]);

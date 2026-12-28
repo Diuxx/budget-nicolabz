@@ -70,7 +70,17 @@ export function shiftEntryDate(date,targetPeriod) {
   const day=Math.min(Number(date.slice(8)),new Date(year,month,0).getDate());
   return `${targetPeriod}-${String(day).padStart(2,'0')}`;
 }
-const amount=(item,field)=>field==='cleared' ? (item.isCleared ? item.amount : 0) : Number(item[field])||0;
+export const spentAmount=({spendings=[]})=>round(spendings.reduce((total,spending)=>total+spending.amount,0));
+// An overrun leaves the budget too. A transfer only moves money, so its own amount never grows.
+export function committedAmount(entry) {
+  const isTransfer=Boolean(entry.deductedFromIncomeId);
+  return isTransfer ? entry.amount : Math.max(entry.amount,spentAmount(entry));
+}
+function amount(item,field) {
+  if(field==='amount')return committedAmount(item);
+  if(field==='cleared')return item.isCleared ? committedAmount(item) : 0;
+  return Number(item[field])||0;
+}
 const sum=(items,field)=>round(items.reduce((total,item)=>total+amount(item,field),0));
 export function incomeAvailable(period,incomeId,field='plannedAmount') {
   const income=period.incomes.find(item=>item.id===incomeId);

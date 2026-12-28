@@ -1,7 +1,7 @@
 import { REFERENCE_ICONS } from './references.js';
 import { round } from './model.js';
 import { BUDGET_SCHEMA } from './budget-schema.js';
-import { createEmptyBudget as defaults } from './period-model.js';
+import { createEmptyBudget as defaults, committedAmount, spentAmount } from './period-model.js';
 import { normalizeImport as readLegacy, validateData as validate, downloadJSON } from './storage.js';
 
 export const STORAGE_KEY = 'pecule:budget:v2';
@@ -98,13 +98,10 @@ export const exportData = (data) =>
 export const exportImportTemplate = () => downloadJSON(createEmptyBudget(), 'pecule-modele-import-v2.json');
 export const exportImportSchema = () => downloadJSON(schema, 'pecule-budget-v2.schema.json');
 
-// Spendings only track how a planned amount is consumed: budget totals keep using the planned amount.
 export function acceptsSpendings(kind, { type, deductedFromIncomeId }) {
   return kind === 'income' ? !!deductedFromIncomeId : type === 'fixed' || type === 'variable';
 }
-export function remainingAmount({ amount, spendings = [] }) {
-  return round(spendings.reduce((left, spending) => left - spending.amount, amount));
-}
+export const remainingAmount = (entry) => round(entry.amount - spentAmount(entry));
 
 // Derive progress from the ledger so undo, edits and deletion never mutate the starting amount.
 export function projectBalances(data, through) {
@@ -138,7 +135,7 @@ export function accountMovements(period, accountId) {
     if (sources.has(entry.deductedFromIncomeId)) add(entry, -entry.amount);
   }
   for (const entry of period.expenses) {
-    if (entry.accountId === accountId) add(entry, -entry.amount);
+    if (entry.accountId === accountId) add(entry, -committedAmount(entry));
   }
   return { all: round(movements.all), cleared: round(movements.cleared) };
 }

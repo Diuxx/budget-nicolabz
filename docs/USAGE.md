@@ -178,7 +178,9 @@ Amounts reflect movements and exclude opening account balances.
 Under the amount of a fixed or variable expense, or of an internal transfer,
 **Déjà dépensé** lists what has been spent so far. The ledger then shows what
 is left, with the planned amount below it, and flags an exceeded amount in red.
-Budget totals always use the planned amount, even when it is exceeded.
+Totals count the planned amount of an expense, or what was spent once it is
+exceeded. Internal transfers are not expenses, so their overrun is only shown
+on their own line.
 Duplicates and monthly copies start without these spendings.
 
 Select the label to edit, duplicate or delete an operation. Use **+** for
