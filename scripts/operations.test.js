@@ -208,3 +208,37 @@ test('les crédits respectent le mois sélectionné sans modifier le total globa
   assert.equal(creditRepayments(data, '2026-11').get('loan'), 150);
   assert.equal(creditRepayments(data).get('loan'), 300);
 });
+
+test('les dépenses saisies réduisent le reste sans modifier les totaux ni être reportées', async () => {
+  const { acceptsSpendings, remainingAmount } = await import('../src/scripts/core/operations.js');
+  const { saveBudgetEntry } = await import('../src/scripts/core/budget-editing.js');
+  const data = normalizeImport(createBudgetDemo()),
+    p = data.periods[0],
+    entry = p.expenses[1],
+    before = periodTotals(data, p);
+  const spendings = [
+    { amount: 45.1, label: 'Marché' },
+    { amount: 20.2, label: '' },
+  ];
+  assert.equal(remainingAmount(entry), 310);
+  saveBudgetEntry(p, 'expense', entry, { ...entry, spendings });
+  validateData(data);
+  assert.equal(remainingAmount(p.expenses[1]), 244.7);
+  assert.equal(remainingAmount({ amount: 50, spendings }), -15.3);
+  assert.deepEqual(periodTotals(data, p), before);
+  const next = createPeriod(data, shiftPeriod(p.date, 1));
+  assert.ok(next.expenses.every((item) => !Object.hasOwn(item, 'spendings')));
+  assert.deepEqual(p.expenses[1].spendings, spendings);
+
+  saveBudgetEntry(p, 'expense', p.expenses[1], { spendings: [] });
+  assert.ok(!Object.hasOwn(p.expenses[1], 'spendings'));
+  for (const invalid of [[{ amount: -1, label: '' }], [{ amount: 1 }], {}]) {
+    const bad = structuredClone(data);
+    bad.periods[0].expenses[0].spendings = invalid;
+    assert.throws(() => validateData(bad));
+  }
+  assert.ok(acceptsSpendings('income', { deductedFromIncomeId: 'salary' }));
+  assert.ok(!acceptsSpendings('income', { deductedFromIncomeId: '' }));
+  assert.ok(acceptsSpendings('expense', { type: 'variable' }));
+  assert.ok(!acceptsSpendings('expense', { type: 'savings' }));
+});

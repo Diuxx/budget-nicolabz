@@ -53,8 +53,9 @@ export function createPeriod(data,date,copyPrevious=true) {
   const period=blankPeriod(date);
   if(copyPrevious&&previous){
     const incomeIds=new Map(previous.incomes.map(income=>[income.id,id()]));
+    const copyOperation=({spendings,...item})=>({...structuredClone(item),id:id(),date:shiftEntryDate(item.date,date),isCleared:false});
     const copy=item=>data.version===2
-      ? {...structuredClone(item),id:id(),date:shiftEntryDate(item.date,date),isCleared:false}
+      ? copyOperation(item)
       : ({...structuredClone(item),id:id(),realAmount:null,realDate:null,plannedDate:shiftEntryDate(item.plannedDate,date)});
     period.incomes=previous.incomes.map(income=>({...copy(income),id:incomeIds.get(income.id),deductedFromIncomeId:incomeIds.get(income.deductedFromIncomeId)??null}));
     const repayments=creditRepayments(data);

@@ -1,7 +1,48 @@
 import { EXPENSE_TYPES, creditRepayments, creditProgress } from '../core/period-model.js';
 import { saveBudgetEntry, assertCreditSelectable } from '../core/budget-editing.js';
 import { buildFundingFilters } from '../core/budget-insights.js';
+import { acceptsSpendings } from '../core/operations.js';
 import { esc } from './components.js';
+import { icon } from './operation-components.js';
+
+const amountText = (amount) => String(amount).replace('.', ',');
+function parseAmount(text) {
+  const raw = text.trim().replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(raw) || !Number.isSafeInteger(Math.round(Number(raw) * 100)))
+    throw new Error('Saisissez un montant valide avec deux décimales au maximum.');
+  return Number(raw);
+}
+function spendingRow(spending) {
+  return `<div class="spending"><input data-spending="amount" inputmode="decimal" placeholder="0,00" aria-label="Montant dépensé (€)" value="${spending ? amountText(spending.amount) : ''}"><input data-spending="label" maxlength="160" placeholder="Libellé" aria-label="Libellé de la dépense" value="${esc(spending?.label)}"><button type="button" class="sq" data-remove-spending aria-label="Retirer cette dépense">${icon('x')}</button></div>`;
+}
+function spendingFields(spendings = []) {
+  const rows = spendings.length ? spendings.map(spendingRow).join('') : spendingRow();
+  return `<fieldset class="spendings"><legend>Déjà dépensé (€)</legend><div data-spending-rows>${rows}</div><button type="button" class="link" data-add-spending>${icon('plus')} Ajouter une dépense</button></fieldset>`;
+}
+function bindSpendings(section) {
+  const rows = section.querySelector('[data-spending-rows]');
+  function addRow() {
+    rows.insertAdjacentHTML('beforeend', spendingRow());
+    rows.lastElementChild.querySelector('input').focus();
+  }
+  section.onclick = (event) => {
+    if (event.target.closest('[data-add-spending]')) return addRow();
+    const removed = event.target.closest('[data-remove-spending]')?.closest('.spending');
+    if (!removed) return;
+    removed.remove();
+    if (!rows.children.length) addRow();
+  };
+}
+function readSpendings(section) {
+  return [...section.querySelectorAll('.spending')]
+    .map((row) => ({
+      amount: row.querySelector('[data-spending=amount]').value.trim(),
+      label: row.querySelector('[data-spending=label]').value.trim(),
+    }))
+    .filter(({ amount, label }) => amount || label)
+    .map(({ amount, label }) => ({ amount: parseAmount(amount), label }));
+}
+
 export function createOperationForms({ model, presentation, controller }) {
   const { period, monYear, accountName } = presentation;
   const dialog = document.querySelector('#operations-dialog');
@@ -120,7 +161,8 @@ export function createOperationForms({ model, presentation, controller }) {
     const form = open(
       entry ? 'Modifier l’opération' : 'Nouvelle opération',
       `<p>${monYear()}</p>${entry ? '' : select('operation', 'Type', types, kind)}<label>Libellé<input name="name" required maxlength="160" value="${esc(entry?.name)}"></label>
-        <label>Montant (€)<input name="amount" required inputmode="decimal" placeholder="0,00" value="${entry ? String(entry.amount).replace('.', ',') : ''}"></label>
+        <label>Montant (€)<input name="amount" required inputmode="decimal" placeholder="0,00" value="${entry ? amountText(entry.amount) : ''}"></label>
+        ${spendingFields(entry?.spendings)}
         <label>Date<input type="date" name="date" min="${p.date}-01" max="${p.date}-${last}" value="${entry ? entry.date || '' : p.date + '-' + day}"></label><label class="split">Opération pointée<input type="checkbox" name="isCleared" ${entry?.isCleared ? 'checked' : ''}></label>
         ${select('accountId', 'Compte', options(data.accounts), entry?.accountId)}<div id="op-fields">${fields(kind)}</div>
         <label>Note<textarea name="note" maxlength="1000" rows="2">${esc(entry?.note)}</textarea></label>${entry ? `<button type="button" data-close data-action="duplicate-${kind}" data-id="${esc(entry.id)}" class="link">Dupliquer sans pointage</button>` : ''}`,
@@ -130,10 +172,8 @@ export function createOperationForms({ model, presentation, controller }) {
         delete values.operation;
         values.name = values.name.trim();
         if (!values.name) throw new Error('Renseignez le libellé.');
-        const raw = values.amount.trim().replace(',', '.');
-        if (!/^\d+(\.\d{1,2})?$/.test(raw) || !Number.isSafeInteger(Math.round(Number(raw) * 100)))
-          throw new Error('Saisissez un montant valide avec deux décimales au maximum.');
-        values.amount = Number(raw);
+        values.amount = parseAmount(values.amount);
+        values.spendings = spendingSection.hidden ? [] : readSpendings(spendingSection);
         values.isCleared = !!values.isCleared;
         if (values.type === 'savings') values.projectId = values.goal || undefined;
         delete values.goal;
@@ -156,7 +196,14 @@ export function createOperationForms({ model, presentation, controller }) {
       'Enregistrer',
       controls,
     );
+    const spendingSection = form.querySelector('.spendings');
+    bindSpendings(spendingSection);
     const follow = () => {
+      const currentKind = (form.elements.operation?.value || kind) === 'income' ? 'income' : 'expense';
+      spendingSection.hidden = !acceptsSpendings(currentKind, {
+        type: form.elements.type?.value,
+        deductedFromIncomeId: form.elements.deductedFromIncomeId?.value,
+      });
       const goal = form.elements.goal;
       if (goal) goal.closest('label').hidden = form.elements.type.value !== 'savings';
       const linked = p.incomes.find((i) => i.id === form.elements.incomeId?.value);

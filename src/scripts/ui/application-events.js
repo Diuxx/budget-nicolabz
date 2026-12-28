@@ -30,7 +30,7 @@ export function bindApplicationEvents({operations=legacy,formDialog,model,presen
       const entry=(kind==='income'?p?.incomes:p?.expenses)?.find(item=>item.id===key);
       if(!entry)throw new Error('Cette ligne est introuvable.');
       if(kind==='expense'&&entry.type==='credit')assertCreditSelectable(model.data,entry.projectId);
-      mutate(()=>saveBudgetEntry(p,kind,null,{...structuredClone(entry),...(model.data.version===2?{isCleared:false}:{realAmount:null,realDate:null})}),'Opération dupliquée sans pointage.');
+      mutate(()=>saveBudgetEntry(p,kind,null,{...structuredClone(entry),...(model.data.version===2?{isCleared:false,spendings:[]}:{realAmount:null,realDate:null})}),'Opération dupliquée sans pointage.');
       return;
     }
     if(action==='record-income'||action==='record-expense'){

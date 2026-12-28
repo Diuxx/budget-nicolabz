@@ -350,6 +350,17 @@
 .op .money {
   white-space: nowrap;
 }
+.op .remaining {
+  text-align: right;
+}
+.op .remaining > * {
+  display: block;
+}
+.op .remaining small {
+  font-weight: 400;
+  margin-top: 3px;
+  font-size: 11px;
+}
 .op .pos {
   color: var(--green);
 }
@@ -462,6 +473,30 @@ dialog.op::backdrop {
   margin-top: 5px;
   font-weight: 400;
   border-color: var(--color-control-border);
+}
+.op .spendings {
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+  min-width: 0;
+}
+.op .spendings legend {
+  padding: 0;
+  font-weight: 600;
+  font-size: 13px;
+}
+.op .spending {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 44px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+}
+.op .spending input {
+  margin-top: 0;
+}
+.op .spendings .link {
+  padding: 0;
 }
 .op input[type='checkbox'] {
   width: 22px;

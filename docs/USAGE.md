@@ -175,6 +175,12 @@ against a statement. Use **Annuler** to undo it or tap the circle again.
 Clearing changes confirmed totals while keeping the monthly budget stable.
 Amounts reflect movements and exclude opening account balances.
 
+Under the amount of a fixed or variable expense, or of an internal transfer,
+**Déjà dépensé** lists what has been spent so far. The ledger then shows what
+is left, with the planned amount below it, and flags an exceeded amount in red.
+Budget totals always use the planned amount, even when it is exceeded.
+Duplicates and monthly copies start without these spendings.
+
 Select the label to edit, duplicate or delete an operation. Use **+** for
 income, expenses and savings. A funding source determines the expense account.
 Internal transfers are excluded from external income. The journal supports

@@ -10,6 +10,7 @@ import {
 } from './operation-components.js';
 import { MONTHS, round } from '../core/model.js';
 import { previousPeriod, periodTotals, incomeAvailable } from '../core/period-model.js';
+import { remainingAmount } from '../core/operations.js';
 import { filterBudgetEntries } from '../core/budget-insights.js';
 import { marginStatus } from '../core/margin-thresholds.js';
 import { esc, formatDate } from './components.js';
@@ -59,6 +60,13 @@ export function createBudgetViews({ model, presentation }) {
       `<h2>Répartition des dépenses</h2>${total ? `<div class="ring" style="--slices:conic-gradient(${stops})"><div><small>Dépenses</small><b>${money(total)}</b></div></div>${parts.map(([c, n]) => line(`<i class="dot" style="background:${color(c.id)}"></i>${esc(c.name)}`, money(n))).join('')}` : '<p class="empty">Aucune dépense ce mois-ci.</p>'}`,
     );
   }
+  function entryAmount(item, sign) {
+    if (!item.spendings?.length)
+      return `<b class="money ${sign === '+' ? 'pos' : ''}">${sign} ${money(item.amount)}</b>`;
+    const remaining = remainingAmount(item);
+    const exceeded = remaining < 0;
+    return `<span class="money remaining"><b class="${exceeded ? 'danger' : ''}">${money(remaining)}</b><small>${exceeded ? 'Dépassé · prévu' : 'Prévu'} ${money(item.amount)}</small></span>`;
+  }
   function entry({ item: r, kind }) {
     const income = kind === 'income',
       saving =
@@ -75,7 +83,7 @@ export function createBudgetViews({ model, presentation }) {
       model.currentView === 'transactions' ? accountName(r.accountId) : category,
     ].join(' · ');
     const sign = income && !r.deductedFromIncomeId ? '+' : income && !saving ? '↔' : '−';
-    return `<div class="item"><button class="edit" data-action="edit-${kind}" ${id} aria-label="Modifier ${esc(r.name)}"><span class="badge" style="--category:${tint}">${icon(symbol)}</span><span class="title"><b>${esc(r.name)}</b><small>${esc(subtitle)}</small></span><b class="money ${sign === '+' ? 'pos' : ''}">${sign} ${money(r.amount)}</b></button>${btn('record-' + kind, `<span>${r.isCleared ? icon('check') : ''}</span>`, 'sq tick', (r.isCleared ? 'Dépointer ' : 'Pointer ') + r.name, `${id} aria-pressed="${r.isCleared}"`)}</div>`;
+    return `<div class="item"><button class="edit" data-action="edit-${kind}" ${id} aria-label="Modifier ${esc(r.name)}"><span class="badge" style="--category:${tint}">${icon(symbol)}</span><span class="title"><b>${esc(r.name)}</b><small>${esc(subtitle)}</small></span>${entryAmount(r, sign)}</button>${btn('record-' + kind, `<span>${r.isCleared ? icon('check') : ''}</span>`, 'sq tick', (r.isCleared ? 'Dépointer ' : 'Pointer ') + r.name, `${id} aria-pressed="${r.isCleared}"`)}</div>`;
   }
   function tabs(count) {
     return `<div class="tabs">${['Toutes', `À pointer${count === undefined ? '' : ` (${count})`}`, 'Pointées'].map((t, i) => btn('status', t, model.status === i ? 'chosen' : '', '', `data-id="${i}" aria-pressed="${model.status === i}"`)).join('')}</div>`;

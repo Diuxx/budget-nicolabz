@@ -17,6 +17,11 @@ for (const definition of [schema.$defs.incomeType, schema.$defs.category]) {
 }
 schema.$defs.expense.properties.projectId.description =
   'Crédit obligatoire pour les échéances, objectif facultatif pour les versements d’épargne.';
+schema.$defs.spending = {
+  type: 'object',
+  required: ['amount', 'label'],
+  properties: { amount: { type: 'number', minimum: 0 }, label: { type: 'string', maxLength: 160 } },
+};
 for (const definition of [schema.$defs.income, schema.$defs.expense]) {
   const { plannedAmount, realAmount, plannedDate, realDate, ...shared } = definition.properties;
   definition.properties = {
@@ -24,6 +29,7 @@ for (const definition of [schema.$defs.income, schema.$defs.expense]) {
     amount: plannedAmount,
     date: plannedDate,
     isCleared: { type: 'boolean' },
+    spendings: { type: 'array', maxItems: 500, items: { $ref: '#/$defs/spending' } },
   };
   definition.required = definition.required
     .filter((field) => Object.hasOwn(shared, field))
@@ -91,6 +97,14 @@ export const exportData = (data) =>
   downloadJSON(validateData(data), 'pecule-budget-' + new Date().toISOString().slice(0, 10) + '.json');
 export const exportImportTemplate = () => downloadJSON(createEmptyBudget(), 'pecule-modele-import-v2.json');
 export const exportImportSchema = () => downloadJSON(schema, 'pecule-budget-v2.schema.json');
+
+// Spendings only track how a planned amount is consumed: budget totals keep using the planned amount.
+export function acceptsSpendings(kind, { type, deductedFromIncomeId }) {
+  return kind === 'income' ? !!deductedFromIncomeId : type === 'fixed' || type === 'variable';
+}
+export function remainingAmount({ amount, spendings = [] }) {
+  return round(spendings.reduce((left, spending) => left - spending.amount, amount));
+}
 
 // Derive progress from the ledger so undo, edits and deletion never mutate the starting amount.
 export function projectBalances(data, through) {
