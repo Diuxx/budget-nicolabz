@@ -173,7 +173,14 @@ after all operations. Each entry has one amount, an optional date within the
 month and an independent clearing flag. Use the circle to confirm a movement
 against a statement. Use **Annuler** to undo it or tap the circle again.
 Clearing changes confirmed totals while keeping the monthly budget stable.
-Amounts reflect movements and exclude opening account balances.
+Monthly totals reflect movements and exclude opening account balances.
+
+**Budget** starts with the balance of each account: cleared movements, what is
+still to come and the end of the month. Internal transfers leave the source
+account and reach the destination one. Tap an account to show it and filter
+the operations. Its opening balance is entered once, as it was before any
+operation of the chosen month, and is then carried from month to month.
+Without it, the amounts only reflect the movements of the displayed month.
 
 Under the amount of a fixed or variable expense, or of an internal transfer,
 **Déjà dépensé** lists what has been spent so far. The ledger then shows what

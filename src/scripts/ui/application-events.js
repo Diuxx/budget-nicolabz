@@ -57,6 +57,11 @@ export function bindApplicationEvents({operations=legacy,formDialog,model,presen
       case 'clear-filters':resetFilters();render();break;
       case 'goal-journal':resetFilters();model.goalFilter=key;setView('transactions');break;
       case 'account-journal':resetFilters();model.fundingFilter='account:'+key;setView('transactions');break;
+      case 'select-account':{
+        model.balanceAccount=key;model.fundingFilter=key==='all'?'all':'account:'+key;render();
+        [...document.querySelectorAll('.account-row')].find(row=>row.dataset.id===key)?.focus({preventScroll:true});
+        break;
+      }
       case 'pending':resetFilters();model.status=1;setView('transactions');break;
       case 'chart':selectPeriod(target.dataset.period);break;
       case 'hide-money':model.hidden=!model.hidden;render();break;

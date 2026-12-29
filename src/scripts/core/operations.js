@@ -17,6 +17,14 @@ for (const definition of [schema.$defs.incomeType, schema.$defs.category]) {
 }
 schema.$defs.expense.properties.projectId.description =
   'Crédit obligatoire pour les échéances, objectif facultatif pour les versements d’épargne.';
+// The opening balance may be negative, unlike every other stored amount.
+Object.assign(schema.$defs.account.properties, {
+  openingBalance: { type: 'number' },
+  openingPeriod: {
+    ...schema.$defs.period.properties.date,
+    description: 'Mois au début duquel openingBalance était le solde du compte. Les deux champs vont ensemble.',
+  },
+});
 schema.$defs.spending = {
   type: 'object',
   required: ['amount', 'label'],
@@ -35,7 +43,14 @@ for (const definition of [schema.$defs.income, schema.$defs.expense]) {
     .filter((field) => Object.hasOwn(shared, field))
     .concat('amount', 'date', 'isCleared');
 }
-export const validateData = (data) => validate(data, schema);
+export function validateData(data) {
+  validate(data, schema);
+  for (const account of data.accounts) {
+    if (Object.hasOwn(account, 'openingBalance') !== Object.hasOwn(account, 'openingPeriod'))
+      throw new Error('Le solde de départ doit être associé à un mois.');
+  }
+  return data;
+}
 export const createEmptyBudget = () => ({ ...defaults(), version: 2 });
 
 function convert({ plannedAmount, realAmount, plannedDate, realDate, ...other }) {
@@ -141,4 +156,18 @@ export function accountMovements(period, accountId) {
     if (entry.accountId === accountId) add(entry, -entry.amount);
   }
   return { all: round(movements.all), cleared: round(movements.cleared) };
+}
+
+// Balances are carried from the opening month, so they are derived again after any past edit.
+export function accountBalance(data, account, date) {
+  const { openingBalance, openingPeriod } = account;
+  const known = openingPeriod !== undefined && openingPeriod <= date;
+  const balance = { known, cleared: known ? openingBalance : 0, all: known ? openingBalance : 0 };
+  for (const period of data.periods) {
+    if (period.date > date || period.date < (known ? openingPeriod : date)) continue;
+    const movements = accountMovements(period, account.id);
+    balance.cleared += movements.cleared;
+    balance.all += movements.all;
+  }
+  return { known, cleared: round(balance.cleared), all: round(balance.all) };
 }
