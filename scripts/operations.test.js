@@ -199,6 +199,32 @@ test('les soldes déduisent les virements internes une fois du compte source', a
   assert.deepEqual(accountMovements(p, 'b'), { all: 200, cleared: 200 });
   assert.deepEqual(accountMovements(null, 'a'), { all: 0, cleared: 0 });
 });
+test('le déjà dépensé quitte le compte qui paie, avant même le pointage', async () => {
+  const { accountMovements } = await import('../src/scripts/core/operations.js');
+  const transfer = {
+    id: 'food',
+    accountId: 'b',
+    amount: 180,
+    deductedFromIncomeId: 'salary',
+    isCleared: true,
+    spendings: [{ amount: 36.18, label: '' }],
+  };
+  const fuel = { accountId: 'a', amount: 80, isCleared: false, spendings: [{ amount: 29.56, label: '' }] };
+  const p = {
+    incomes: [{ id: 'salary', accountId: 'a', amount: 1000, isCleared: true }, transfer],
+    expenses: [fuel],
+  };
+  assert.deepEqual(accountMovements(p, 'a'), { all: 740, cleared: 790.44 });
+  assert.deepEqual(accountMovements(p, 'b'), { all: 143.82, cleared: 143.82 });
+  fuel.isCleared = true;
+  assert.deepEqual(accountMovements(p, 'a'), { all: 740, cleared: 740 });
+  fuel.spendings[0].amount = 95;
+  assert.deepEqual(accountMovements(p, 'a'), { all: 725, cleared: 725 });
+  fuel.isCleared = false;
+  assert.deepEqual(accountMovements(p, 'a'), { all: 725, cleared: 725 });
+  transfer.isCleared = false;
+  assert.deepEqual(accountMovements(p, 'b'), { all: 143.82, cleared: -36.18 });
+});
 test('les crédits respectent le mois sélectionné sans modifier le total global', () => {
   const periods = ['2026-11', '2026-12'].map((date) => ({
     date,

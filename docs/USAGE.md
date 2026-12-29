@@ -175,8 +175,10 @@ against a statement. Use **Annuler** to undo it or tap the circle again.
 Clearing changes confirmed totals while keeping the monthly budget stable.
 Monthly totals reflect movements and exclude opening account balances.
 
-**Budget** starts with the balance of each account: cleared movements, what is
-still to come and the end of the month. Internal transfers leave the source
+**Budget** starts with the balance of each account to date, what is still to
+come and the end of the month. The balance to date counts cleared movements
+and **Déjà dépensé**, even before clearing: spendings on an expense leave its
+account, spendings on a transfer leave the account that received it. Internal transfers leave the source
 account and reach the destination one. Tap an account to show it and filter
 the operations. Its opening balance is entered once, as it was before any
 operation of the chosen month, and is then carried from month to month.

@@ -113,13 +113,14 @@ export const exportData = (data) =>
 export const exportImportTemplate = () => downloadJSON(createEmptyBudget(), 'pecule-modele-import-v2.json');
 export const exportImportSchema = () => downloadJSON(schema, 'pecule-budget-v2.schema.json');
 
-// Spendings only track how a planned amount is consumed: budget totals keep using the planned amount.
+// Spendings track how a planned amount is consumed. They reduce account balances, but budget totals keep
+// using the planned amount.
 export function acceptsSpendings(kind, { type, deductedFromIncomeId }) {
   return kind === 'income' ? !!deductedFromIncomeId : type === 'fixed' || type === 'variable';
 }
-export function remainingAmount({ amount, spendings = [] }) {
-  return round(spendings.reduce((left, spending) => left - spending.amount, amount));
-}
+const spentAmount = ({ spendings = [] }) =>
+  round(spendings.reduce((total, spending) => total + spending.amount, 0));
+export const remainingAmount = (entry) => round(entry.amount - spentAmount(entry));
 
 // Derive progress from the ledger so undo, edits and deletion never mutate the starting amount.
 export function projectBalances(data, through) {
@@ -137,6 +138,7 @@ export function projectBalances(data, through) {
   }));
 }
 
+// `cleared` is what already moved: cleared operations and, before clearing, what is already spent.
 export function accountMovements(period, accountId) {
   const movements = { all: 0, cleared: 0 };
   if (!period) return movements;
@@ -147,13 +149,25 @@ export function accountMovements(period, accountId) {
     movements.all += value;
     if (entry.isCleared) movements.cleared += value;
   }
+  function addSpent(value) {
+    movements.all -= value;
+    movements.cleared -= value;
+  }
   for (const entry of period.incomes) {
-    if (entry.accountId === accountId) add(entry, entry.amount);
+    if (entry.accountId === accountId) {
+      add(entry, entry.amount);
+      // What is spent from a transfer leaves the account that received it.
+      addSpent(spentAmount(entry));
+    }
     // An internal transfer also debits its funding account.
     if (sources.has(entry.deductedFromIncomeId)) add(entry, -entry.amount);
   }
   for (const entry of period.expenses) {
-    if (entry.accountId === accountId) add(entry, -entry.amount);
+    if (entry.accountId !== accountId) continue;
+    const spent = spentAmount(entry);
+    addSpent(spent);
+    // Only the unspent part is still to come. An overrun leaves nothing.
+    add(entry, -Math.max(0, entry.amount - spent));
   }
   return { all: round(movements.all), cleared: round(movements.cleared) };
 }

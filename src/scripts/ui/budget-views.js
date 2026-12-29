@@ -144,21 +144,21 @@ export function createBudgetViews({ model, presentation }) {
       <div class="balance">
         <h2>${esc(current.name)}</h2>
         <strong class="${current.cleared < 0 ? 'overdrawn' : ''}">${money(current.cleared)}</strong>
-        <small>${current.known ? 'Solde pointé' : 'Mouvements pointés, hors solde de départ'}</small>
+        <small>${current.known ? 'Solde à ce jour' : 'Mouvements à ce jour, hors solde de départ'}</small>
         <div class="forecast">
           <div><small>Reste à passer</small><b>${money(current.all - current.cleared)}</b></div>
           <div><small>Fin de mois</small>${amount(current.all)}</div>
         </div>
       </div>
       <div class="account-rows">
-        <div class="account-columns" aria-hidden="true"><span>Compte</span><span>Pointé</span><span>Fin de mois</span></div>
+        <div class="account-columns" aria-hidden="true"><span>Compte</span><span>À ce jour</span><span>Fin de mois</span></div>
         ${rows
           .map((row) =>
             btn(
               'select-account',
               `<span>${row.id === 'all' ? 'Tous' : esc(row.name)}</span><span>${money(row.cleared)}</span>${amount(row.all)}`,
               'account-row',
-              `${row.name} : pointé ${money(row.cleared)}, fin de mois ${money(row.all)}`,
+              `${row.name} : à ce jour ${money(row.cleared)}, fin de mois ${money(row.all)}`,
               `data-id="${esc(row.id)}" aria-pressed="${row === current}"`,
             ),
           )

@@ -72,7 +72,7 @@ export function createManagementViews({ model, presentation }) {
       const balance = accountBalance(model.data, account, model.selectedPeriod);
       return panel(`
     ${heading(account, 'account', account.type)}
-    ${line(balance.known ? 'Solde pointé' : 'Mouvements pointés', money(balance.cleared))}
+    ${line(balance.known ? 'Solde à ce jour' : 'Mouvements à ce jour', money(balance.cleared))}
     ${line(balance.known ? 'Fin de mois' : 'Mouvements du mois', money(balance.all))}
     ${balance.known ? '' : '<p>Hors solde de départ du compte.</p>'}
     ${month ? '' : '<p>Ce mois n’a pas encore de budget.</p>'}
