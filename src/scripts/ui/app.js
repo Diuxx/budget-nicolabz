@@ -22,7 +22,7 @@ window.nicolabzComponents.initializeDropdown(document.querySelector('#profileMen
 initializeBackground();
 window.addEventListener('hashchange', endBackgroundPreview);
 
-const model = {data:undefined,currentView:'dashboard',status:0,query:'',categoryFilter:'',kindFilter:'',selectedPeriod:currentPeriodKey(),fundingFilter:'all',loadError:null};
+const model = {data:undefined,currentView:'dashboard',status:0,query:'',categoryFilter:'',kindFilter:'',selectedPeriod:currentPeriodKey(),fundingFilter:'all',balanceAccount:null,loadError:null};
 const connection = {online:navigator.onLine,busy:false,locallyModified:false,sessionState:{authenticated:false,user:null,driveConnected:false}};
 const dialog = document.querySelector('#modal');
 const resetDialog = document.querySelector('#resetDialog');

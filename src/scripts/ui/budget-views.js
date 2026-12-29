@@ -9,8 +9,8 @@ import {
   formatAmount,
 } from './operation-components.js';
 import { MONTHS, round } from '../core/model.js';
-import { previousPeriod, periodTotals, incomeAvailable } from '../core/period-model.js';
-import { remainingAmount } from '../core/operations.js';
+import { previousPeriod, periodTotals, incomeAvailable, periodLabel } from '../core/period-model.js';
+import { accountBalance, remainingAmount } from '../core/operations.js';
 import { filterBudgetEntries } from '../core/budget-insights.js';
 import { marginStatus } from '../core/margin-thresholds.js';
 import { esc, formatDate } from './components.js';
@@ -109,6 +109,64 @@ export function createBudgetViews({ model, presentation }) {
       `<div class="split"><h2>${model.currentView === 'transactions' ? 'Journal' : 'Opérations'}</h2><div class="row">${sq('search', 'search', 'Rechercher une opération')}${sq('filters', 'filter', 'Filtrer les opérations')}</div></div>${active ? btn('clear-filters', `Effacer les filtres ${icon('x')}`, 'on full') : ''}${tabs(filtered.filter((r) => !r.item.isCleared).length)}${shown.map(entry).join('') || `<div class="empty">${!list.length && !active ? 'Ajoutez votre première opération.' : model.status === 1 && !active ? 'Tout est pointé !' : 'Aucune opération trouvée.'}<br>${btn('clear-filters', 'Voir toutes les opérations', 'link')}</div>`}`,
     );
   }
+  function balances() {
+    const accounts = model.data.accounts.map((account) => ({
+      id: account.id,
+      name: account.name,
+      ...accountBalance(model.data, account, model.selectedPeriod),
+    }));
+    const total = (key) => round(accounts.reduce((value, account) => value + account[key], 0));
+    const rows = [
+      ...accounts,
+      {
+        id: 'all',
+        name: 'Tous les comptes',
+        known: accounts.every((account) => account.known),
+        cleared: total('cleared'),
+        all: total('all'),
+      },
+    ];
+    // The first account is also the default one in the operation form.
+    return { rows, current: rows.find((row) => row.id === model.balanceAccount) ?? rows[0] };
+  }
+  function accountsPanel() {
+    const { rows, current } = balances();
+    const amount = (value) => `<b class="${value < 0 ? 'overdrawn' : ''}">${money(value)}</b>`;
+    const every = current.id === 'all';
+    const account = model.data.accounts.find((item) => item.id === current.id);
+    const since = account?.openingPeriod ? ` · ${periodLabel(account.openingPeriod)}` : '';
+    const opening = account?.openingPeriod
+      ? `<b>${money(account.openingBalance)}</b>`
+      : current.known
+        ? '<b>Renseigné</b>'
+        : '<b class="missing">À renseigner</b>';
+    return `<section class="panel accounts">
+      <div class="balance">
+        <h2>${esc(current.name)}</h2>
+        <strong class="${current.cleared < 0 ? 'overdrawn' : ''}">${money(current.cleared)}</strong>
+        <small>${current.known ? 'Solde pointé' : 'Mouvements pointés, hors solde de départ'}</small>
+        <div class="forecast">
+          <div><small>Reste à passer</small><b>${money(current.all - current.cleared)}</b></div>
+          <div><small>Fin de mois</small>${amount(current.all)}</div>
+        </div>
+      </div>
+      <div class="account-rows">
+        <div class="account-columns" aria-hidden="true"><span>Compte</span><span>Pointé</span><span>Fin de mois</span></div>
+        ${rows
+          .map((row) =>
+            btn(
+              'select-account',
+              `<span>${row.id === 'all' ? 'Tous' : esc(row.name)}</span><span>${money(row.cleared)}</span>${amount(row.all)}`,
+              'account-row',
+              `${row.name} : pointé ${money(row.cleared)}, fin de mois ${money(row.all)}`,
+              `data-id="${esc(row.id)}" aria-pressed="${row === current}"`,
+            ),
+          )
+          .join('')}
+      </div>
+      ${btn(every ? 'view-accounts' : 'edit-account', `<span>Solde de départ${since}</span>${opening}`, 'full opening', '', every ? '' : `data-id="${esc(current.id)}"`)}
+    </section>`;
+  }
   function budget(p, { all, cleared }) {
     const sources = p.incomes
       .map((i) => line(esc(i.name), money(incomeAvailable(p, i.id, 'amount'))))
@@ -117,7 +175,7 @@ export function createBudgetViews({ model, presentation }) {
       `<h2>Budget du mois</h2>${Object.entries(metrics)
         .map(
           ([k, t]) =>
-            `<br>${line(t, money(all[k]))}${progress(cleared[k], all[k])}<p>${money(cleared[k])} pointés sur ${money(all[k])}</p>`,
+            `<div class="metric"><div class="split"><span>${t}</span><span class="sub"><b>${money(cleared[k])}</b> sur ${money(all[k])}</span></div>${progress(cleared[k], all[k])}</div>`,
         )
         .join(
           '',
@@ -172,7 +230,7 @@ export function createBudgetViews({ model, presentation }) {
         view === 'transactions' && archives.length
           ? panel('<h2>Archives</h2>' + archives.map((a) => line(esc(a.label), money(a.amount))).join(''))
           : '';
-      content = `<div>${view === 'dashboard' ? hero(t.all) : view === 'budget' ? budget(p, t) : ''}${ledger(p)}${history}</div><aside>${tracking(t)}${distribution(p)}</aside>`;
+      content = `<div>${view === 'dashboard' ? hero(t.all) : view === 'budget' ? accountsPanel() + budget(p, t) : ''}${ledger(p)}${history}</div><aside>${tracking(t)}${distribution(p)}</aside>`;
     }
     return `<div class="op">${bar}<div class="grid">${content}</div></div>`;
   }

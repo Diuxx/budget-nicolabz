@@ -242,3 +242,44 @@ test('les dépenses saisies réduisent le reste sans modifier les totaux ni êtr
   assert.ok(acceptsSpendings('expense', { type: 'variable' }));
   assert.ok(!acceptsSpendings('expense', { type: 'savings' }));
 });
+
+test('les soldes de compte partent du solde de départ et se reportent de mois en mois', async () => {
+  const { accountBalance } = await import('../src/scripts/core/operations.js');
+  const { saveAccount } = await import('../src/scripts/core/budget-editing.js');
+  const month = (date) => ({
+    date,
+    incomes: [
+      { id: 'salary', accountId: 'a', amount: 1000, isCleared: true },
+      { id: 'move', accountId: 'b', amount: 200, deductedFromIncomeId: 'salary', isCleared: true },
+    ],
+    expenses: [{ accountId: 'a', amount: 700.1, isCleared: date === '2026-12' }],
+  });
+  const data = {
+    accounts: [{ id: 'a' }, { id: 'b' }],
+    periods: [month('2026-11'), month('2026-12'), month('2027-01')],
+  };
+  const [a, b] = data.accounts;
+  assert.deepEqual(accountBalance(data, a, '2027-01'), { known: false, cleared: 800, all: 99.9 });
+  saveAccount(data, a, { openingBalance: -50, openingPeriod: '2026-12' });
+  assert.deepEqual(accountBalance(data, a, '2026-12'), { known: true, cleared: 49.9, all: 49.9 });
+  assert.deepEqual(accountBalance(data, a, '2027-01'), { known: true, cleared: 849.9, all: 149.8 });
+  // An empty month keeps the carried balance, and an earlier one does not use a later opening.
+  assert.equal(accountBalance(data, a, '2027-03').all, 149.8);
+  assert.equal(accountBalance(data, a, '2026-11').known, false);
+  assert.equal(accountBalance(data, b, '2027-01').all, 200);
+  saveAccount(data, a, { openingBalance: null, openingPeriod: '2026-12' });
+  assert.deepEqual(a, { id: 'a' });
+});
+
+test('le solde de départ est facultatif, éventuellement négatif et toujours daté', () => {
+  const data = normalizeImport(createBudgetDemo());
+  Object.assign(data.accounts[0], { openingBalance: -12.5, openingPeriod: '2027-01' });
+  assert.deepEqual(normalizeImport(data), data);
+  for (const invalid of [{ openingBalance: '1' }, { openingPeriod: '2027-13' }]) {
+    const bad = structuredClone(data);
+    Object.assign(bad.accounts[0], invalid);
+    assert.throws(() => validateData(bad));
+  }
+  delete data.accounts[0].openingPeriod;
+  assert.throws(() => validateData(data), /associé à un mois/);
+});

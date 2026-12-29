@@ -1,4 +1,4 @@
-import { projectBalances, accountMovements } from '../core/operations.js';
+import { projectBalances, accountBalance } from '../core/operations.js';
 import { creditRepayments, creditProgress } from '../core/period-model.js';
 import { esc } from './components.js';
 import { button, icon, line, panel, progress, monthBar, formatAmount } from './operation-components.js';
@@ -69,12 +69,13 @@ export function createManagementViews({ model, presentation }) {
   function renderAccounts() {
     const month = period();
     const items = model.data.accounts.map((account) => {
-      const net = accountMovements(month, account.id);
+      const balance = accountBalance(model.data, account, model.selectedPeriod);
       return panel(`
     ${heading(account, 'account', account.type)}
-    ${line('Solde des mouvements pointés', money(net.cleared))}
-    ${line('Solde des opérations du mois', money(net.all))}
-    <p>${month ? 'Hors solde initial du compte.' : 'Ce mois n’a pas encore de budget.'}</p>
+    ${line(balance.known ? 'Solde pointé' : 'Mouvements pointés', money(balance.cleared))}
+    ${line(balance.known ? 'Fin de mois' : 'Mouvements du mois', money(balance.all))}
+    ${balance.known ? '' : '<p>Hors solde de départ du compte.</p>'}
+    ${month ? '' : '<p>Ce mois n’a pas encore de budget.</p>'}
     ${account.balances ? '<p>Les anciens soldes restent disponibles dans vos exports.</p>' : ''}
     ${journal('account-journal', account, 'Voir le journal')}
    `);
