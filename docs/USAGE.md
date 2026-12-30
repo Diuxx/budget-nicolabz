@@ -206,7 +206,7 @@ the initial amount. Clearing and reversing a credit installment updates the
 repayment total. Fully repaid credits are excluded from monthly copies.
 
 The app shell, theme, icons, components and tables use Nicolabz Design System
-`0770b8f`. Refresh the local copy from an adjacent checkout with
+`518f710`. Refresh the local copy from an adjacent checkout with
 `npm run sync:design-system`, then run `npm run check` and review the diff.
 
 On screens up to 590 px wide, the bottom bar shows four views and **Plus**.
