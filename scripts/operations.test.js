@@ -235,7 +235,7 @@ test('les crédits respectent le mois sélectionné sans modifier le total globa
   assert.equal(creditRepayments(data).get('loan'), 300);
 });
 
-test('les dépenses saisies réduisent le reste sans modifier les totaux ni être reportées', async () => {
+test('les dépenses saisies réduisent le reste sans modifier les totaux sous le prévu ni être reportées', async () => {
   const { acceptsSpendings, remainingAmount } = await import('../src/scripts/core/operations.js');
   const { saveBudgetEntry } = await import('../src/scripts/core/budget-editing.js');
   const data = normalizeImport(createBudgetDemo()),
@@ -267,6 +267,31 @@ test('les dépenses saisies réduisent le reste sans modifier les totaux ni êtr
   assert.ok(!acceptsSpendings('income', { deductedFromIncomeId: '' }));
   assert.ok(acceptsSpendings('expense', { type: 'variable' }));
   assert.ok(!acceptsSpendings('expense', { type: 'savings' }));
+});
+
+test('un dépassement est déduit du reste disponible, sauf sur un virement interne', async () => {
+  const { accountMovements } = await import('../src/scripts/core/operations.js');
+  const data = normalizeImport(createBudgetDemo()),
+    p = data.periods[0],
+    expense = p.expenses[1],
+    before = periodTotals(data, p),
+    balance = accountMovements(p, 'main');
+  expense.spendings = [{ amount: expense.amount + 15.5, label: 'Courses' }];
+  const after = periodTotals(data, p);
+  assert.equal(after.all.expenses, before.all.expenses + 15.5);
+  assert.equal(after.all.margin, before.all.margin - 15.5);
+  assert.deepEqual(after.cleared, before.cleared);
+  assert.equal(accountMovements(p, 'main').all, balance.all - 15.5);
+  expense.isCleared = true;
+  assert.equal(periodTotals(data, p).cleared.expenses, before.cleared.expenses + expense.amount + 15.5);
+
+  const next = createPeriod(data, shiftPeriod(p.date, 1));
+  assert.deepEqual(periodTotals(data, next).all, before.all);
+
+  const transfer = p.incomes.find((item) => item.deductedFromIncomeId);
+  const beforeTransfer = periodTotals(data, p);
+  transfer.spendings = [{ amount: transfer.amount + 20, label: '' }];
+  assert.deepEqual(periodTotals(data, p), beforeTransfer);
 });
 
 test('les soldes de compte partent du solde de départ et se reportent de mois en mois', async () => {

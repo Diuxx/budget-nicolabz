@@ -9,7 +9,13 @@ import {
   formatAmount,
 } from './operation-components.js';
 import { MONTHS, round } from '../core/model.js';
-import { previousPeriod, periodTotals, incomeAvailable, periodLabel } from '../core/period-model.js';
+import {
+  previousPeriod,
+  periodTotals,
+  incomeAvailable,
+  committedAmount,
+  periodLabel,
+} from '../core/period-model.js';
 import { accountBalance, remainingAmount } from '../core/operations.js';
 import { filterBudgetEntries } from '../core/budget-insights.js';
 import { marginStatus } from '../core/margin-thresholds.js';
@@ -17,7 +23,7 @@ import { esc, formatDate } from './components.js';
 const sq = (a, i, t) => btn(a, icon(i), 'sq', t);
 const colors = ['#609477', '#79afbd', '#dfa256', '#8896ca', '#b893bd', '#cb8888', '#9c9575', '#679ab6'];
 const metrics = { income: 'Revenus', expenses: 'Dépenses', savings: 'Épargne' };
-const sum = (items) => round(items.reduce((v, r) => v + r.amount, 0));
+const sum = (items) => round(items.reduce((v, r) => v + committedAmount(r), 0));
 export function createBudgetViews({ model, presentation }) {
   const { period, monYear, activeMonthText, accountName, typeName, categoryName } = presentation;
   const money = (n) => formatAmount(n, model.hidden);
