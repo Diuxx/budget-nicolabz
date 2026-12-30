@@ -1,0 +1,278 @@
+/* Opt-in full-screen workspace: framed page, floating navigation, docked input, discussion,
+   joined columns and technical content. Load after components.css and icons.css. */
+
+/* The document itself never scrolls: each page owns its scroll area. */
+html:has(.nz-workspace), body:has(.nz-workspace) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.nz-workspace {
+  --nz-workspace-edge: 20px;
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+  background: var(--color-frame);
+  color: var(--color-text);
+  font-size: 15px;
+}
+.nz-workspace-surface { position: relative; isolation: isolate; height: 100%; overflow: clip; border-radius: var(--radius-xl); background: var(--color-background); }
+/* Optional decoration, for example a canvas. It fades behind content and shows in full on an empty page. */
+.nz-workspace-background { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .32; transition: opacity 450ms; }
+.nz-workspace-surface:has(.nz-workspace-page:not([hidden]) .nz-chat-empty:not([hidden])) .nz-workspace-background { opacity: 1; }
+.nz-workspace-page { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
+.nz-workspace-page[hidden] { display: none; }
+/* Centered content, clear of the floating controls. */
+.nz-workspace-page-content { padding: 76px max(88px, (100% - 1240px) / 2) 28px; }
+.nz-workspace-page-narrow { padding-inline: max(88px, (100% - 760px) / 2); }
+.nz-workspace-page-dotted { background: radial-gradient(var(--color-dots) .8px, transparent 1px) center / 19px 19px; }
+.nz-workspace-heading { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-field-height); margin-bottom: var(--space-6); }
+.nz-workspace-heading h1 { flex: 1; min-width: 0; margin: 0; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.nz-workspace-stack { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.nz-workspace-controls { position: absolute; z-index: 7; top: var(--nz-workspace-edge); right: 21px; display: flex; gap: var(--space-2); }
+
+/* Not a pill: the bar widens on hover, and its corners must keep following the entries. */
+.nz-side-nav { position: absolute; z-index: 6; top: 76px; right: 16px; display: flex; flex-direction: column; gap: 2px; padding: 5px; border-radius: var(--radius-xl); background: var(--color-nav); }
+.nz-side-nav a { position: relative; display: flex; align-items: center; box-sizing: border-box; min-width: var(--control-field-height); height: var(--control-field-height); padding: 0 var(--space-3); border-radius: var(--radius-full); color: var(--color-nav-text); font-size: 15px; font-weight: 500; text-decoration: none; }
+.nz-side-nav a:hover { color: var(--color-nav-active); }
+.nz-side-nav a[aria-current="page"] { background: var(--color-nav-active); color: var(--color-nav-active-text); }
+.nz-side-nav a:focus-visible { outline: 2px solid var(--color-nav-active); outline-offset: -4px; }
+.nz-side-nav a[aria-current="page"]:focus-visible { outline-color: var(--color-nav); }
+@media (hover: hover) {
+  .nz-side-nav:hover .nz-expand-label { max-width: 130px; padding: 0 6px 0 10px; opacity: 1; }
+}
+.nz-side-nav:has(:focus-visible) .nz-expand-label { max-width: 130px; padding: 0 6px 0 10px; opacity: 1; }
+
+/* Vertical tools over a map or a canvas. */
+.nz-tool-rail { position: absolute; z-index: 3; top: 280px; right: 16px; display: flex; flex-direction: column; gap: 2px; padding: 5px; border-radius: var(--radius-full); background: var(--color-surface); font-size: 14px; font-weight: 600; }
+.nz-tool-rail .nz-round-button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface)); color: var(--color-text); }
+
+/* Bottom dock: status on the left, input in the middle. */
+.nz-dock { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) minmax(0, 720px) minmax(0, 1fr); align-items: end; gap: var(--space-2) var(--space-3); box-sizing: border-box; padding: var(--space-2) var(--space-6) var(--space-6); }
+.nz-dock > :not(.nz-dock-info) { grid-column: 2; }
+.nz-dock-info { position: relative; grid-column: 1; display: flex; align-items: center; justify-content: flex-end; min-height: 60px; color: var(--color-text-secondary); font-size: 14px; }
+.nz-dock-info strong { color: var(--color-text); font-weight: 600; }
+.nz-dock-center { position: relative; min-width: 0; }
+.nz-dock-center > .nz-file-list { margin-bottom: var(--space-2); }
+.nz-dock-form { position: relative; display: flex; align-items: flex-end; gap: 6px; padding: 7px 7px 7px 24px; border-radius: var(--radius-xl); background: var(--color-surface); }
+.nz-dock-form:has(> .nz-round-button:first-child) { padding-inline-start: 7px; }
+.nz-dock-form:has(.nz-dock-field:focus) { box-shadow: 0 0 0 1px var(--color-focus); }
+.nz-dock-form > .nz-round-button { width: 46px; height: 46px; color: var(--color-text-secondary); }
+.nz-dock-field { flex: 1; box-sizing: border-box; min-width: 0; min-height: 46px; max-height: min(208px, 30dvh); padding: 10px 0; border: 0; background: transparent; color: var(--color-text); font: inherit; font-size: 17px; line-height: 26px; resize: none; field-sizing: content; }
+.nz-dock-field:focus { outline: none; }
+.nz-dock-field::placeholder { color: var(--color-text-secondary); opacity: 1; text-overflow: ellipsis; }
+.nz-dock-pill { display: flex; flex: none; align-items: center; gap: 6px; max-width: 46%; height: 46px; padding: 0 12px 0 16px; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.nz-dock-pill > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nz-dock-pill .nz-icon { flex: none; width: 16px; height: 16px; }
+.nz-dock-pill:hover, .nz-dock-pill[aria-expanded="true"] { background: var(--color-soft); }
+.nz-dock-form > .nz-dock-send, .nz-dock-form > .nz-dock-send:hover:not(:disabled) { background: var(--color-accent); color: var(--color-accent-contrast); }
+
+/* Discussion. */
+.nz-chat { display: flex; flex-direction: column; overflow: hidden; }
+.nz-chat-scroll { flex: 1; box-sizing: border-box; min-height: 0; padding: 96px 88px 24px; overflow: auto; overscroll-behavior: contain; }
+.nz-chat-scroll:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -4px; }
+.nz-chat-empty { display: grid; place-items: center; height: 100%; margin: 0; font-size: clamp(27px, 3vw, 40px); font-weight: 700; line-height: 1.15; letter-spacing: -.02em; text-align: center; text-wrap: balance; }
+.nz-chat-empty[hidden] { display: none; }
+.nz-chat-log { max-width: 720px; margin: 0 auto; font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
+.nz-message { margin: 0 0 28px; }
+.nz-message-question { width: fit-content; max-width: 78%; box-sizing: border-box; margin-inline-start: auto; padding: 11px 18px; border-radius: var(--radius-lg); background: var(--color-bubble); line-height: 1.5; white-space: pre-wrap; }
+.nz-message-meta { display: flex; align-items: center; gap: var(--space-1); min-height: 36px; color: var(--color-text-secondary); font-size: 13px; line-height: 1.4; }
+.nz-citation { position: relative; min-width: 26px; min-height: 22px; margin: 0 2px; padding: 0 7px; border: 0; border-radius: var(--radius-full); background: var(--color-bubble); color: var(--color-text); font: inherit; font-size: 12px; font-weight: 600; line-height: 22px; vertical-align: 1px; cursor: pointer; }
+.nz-citation:hover { background: var(--color-accent); color: var(--color-accent-contrast); }
+/* A larger touch target than the mark itself, without spreading the lines. */
+.nz-citation::after { content: ""; position: absolute; inset: -9px -5px; }
+.nz-quote { margin: var(--space-2) 0; padding-inline-start: var(--space-3); border-inline-start: 2px solid var(--color-accent); white-space: pre-wrap; }
+
+/* History beside the discussion: no surface on a wide screen, a card when space is short. */
+.nz-side-panel { position: absolute; z-index: 4; top: var(--nz-workspace-edge, 20px); left: 20px; display: flex; flex-direction: column; box-sizing: border-box; width: 268px; max-height: calc(100% - 140px); pointer-events: none; }
+.nz-side-panel > * { pointer-events: auto; }
+.nz-side-panel-actions { display: flex; flex: none; gap: 2px; width: fit-content; }
+.nz-side-panel-body { display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; padding-top: var(--space-3); }
+.nz-side-panel-body[hidden] { display: none; }
+.nz-side-panel-list { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.nz-side-panel-list > p { margin: 12px 12px 4px; color: var(--color-text-secondary); font-size: 13px; }
+
+/* Joined columns: the selected row takes the color of the column it opens. */
+.nz-columns { --nz-columns-middle: color-mix(in srgb, var(--color-accent) 8%, var(--color-background)); display: grid; flex: 1; grid-template-columns: 284px minmax(260px, 340px) minmax(0, 1fr); min-height: 0; }
+:root[data-theme="dark"] .nz-columns { --nz-columns-middle: color-mix(in srgb, var(--color-accent) 4%, var(--color-background)); }
+.nz-columns > * { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.nz-columns-list { padding: 24px 0 8px; scrollbar-width: none; }
+.nz-columns-detail { padding: 20px 0 20px 12px; border-radius: var(--radius-lg) 0 0 var(--radius-lg); background: var(--nz-columns-middle); scrollbar-width: none; }
+.nz-columns-reader { box-sizing: border-box; padding: 36px 44px 40px; border-radius: 0 var(--radius-lg) var(--radius-lg) 0; background: var(--color-surface); overflow-wrap: anywhere; }
+.nz-columns-reader > * { max-width: 640px; }
+.nz-columns-header { display: flex; align-items: flex-start; gap: 2px; padding: 0 10px 12px 16px; }
+.nz-columns-header > div { flex: 1; min-width: 0; }
+.nz-columns-header h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+.nz-columns-header p { margin: 0; color: var(--color-text-secondary); font-size: 14px; }
+.nz-column-row { display: flex; align-items: center; gap: var(--space-3); box-sizing: border-box; width: 100%; min-height: 58px; margin: 0 0 2px; padding: 6px 16px 6px 12px; border: 0; border-radius: var(--radius-md) 0 0 var(--radius-md); background: transparent; color: var(--color-text); font: inherit; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.nz-column-row > span { flex: 1; min-width: 0; }
+.nz-column-row > .nz-icon { flex: none; width: 22px; height: 22px; }
+.nz-column-row strong { display: block; font-size: 16px; font-weight: 500; line-height: 1.3; }
+.nz-column-row small { display: flex; align-items: center; gap: 7px; color: var(--color-text-secondary); font-size: 14px; }
+.nz-column-row .nz-dot { width: 8px; height: 8px; }
+.nz-column-row:not([aria-current]):hover { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.nz-column-row:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.nz-columns-list .nz-column-row[aria-current] { background: var(--nz-columns-middle); }
+.nz-columns-detail .nz-column-row { padding-inline: 16px; }
+.nz-columns-detail .nz-column-row[aria-current] { background: var(--color-surface); }
+.nz-columns-list .nz-column-row[aria-current] strong { font-weight: 700; }
+
+/* Search results floating over a map. */
+.nz-result-panel { position: absolute; z-index: 4; top: var(--nz-workspace-edge, 20px); left: 20px; display: flex; flex-direction: column; width: min(360px, calc(100% - 40px)); max-height: calc(100% - 130px); overflow: hidden; border-radius: var(--radius-lg); background: var(--color-surface); }
+.nz-result-panel > :is(h2, summary) { flex: none; margin: 0; padding: 12px 18px; font-size: 15px; font-weight: 600; }
+.nz-result-panel > ol { min-height: 0; margin: 0; padding: 0 8px 8px; overflow-y: auto; list-style: none; }
+.nz-result { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 0 10px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; font-size: 15px; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.nz-result:hover, .nz-result[aria-expanded="true"] { background: var(--color-soft); }
+.nz-result:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.nz-result .nz-dot { margin-top: 6px; }
+.nz-result small { grid-column: 2; color: var(--color-text-secondary); font-size: 13px; }
+.nz-result-excerpt { padding: 8px 10px 14px 30px; font-size: 14px; line-height: 1.5; }
+.nz-result-excerpt p { margin: 0 0 10px; }
+.nz-result-panel mark, .nz-prose mark { padding: 0 2px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--color-accent) 24%, transparent); color: inherit; }
+
+/* Text written by a person or a model: documents, replies and reports. */
+.nz-prose { font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
+.nz-prose > :first-child { margin-top: 0; }
+.nz-prose > :last-child { margin-bottom: 0; }
+.nz-prose :is(p, ul, ol, blockquote) { margin: 0 0 12px; }
+.nz-prose :is(ul, ol) { padding-inline-start: 24px; }
+.nz-prose li { margin-bottom: 4px; }
+.nz-prose :is(h1, h2, h3, h4, h5, h6) { margin: 24px 0 8px; font-size: 17px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; }
+.nz-prose h1 { font-size: 28px; line-height: 1.2; }
+.nz-prose h2 { font-size: 22px; }
+.nz-prose h3 { font-size: 19px; }
+.nz-prose blockquote { padding-inline-start: 14px; border-inline-start: 3px solid var(--color-border); color: var(--color-text-secondary); }
+.nz-prose hr { margin: 20px 0; border: 0; border-top: 1px solid var(--color-border); }
+.nz-prose a { color: var(--color-accent); text-underline-offset: 3px; }
+.nz-prose code { font-family: var(--font-mono); font-size: .88em; }
+.nz-prose :not(pre) > code { padding: 2px 6px; border-radius: var(--radius-xs); background: var(--color-soft); }
+.nz-prose pre { margin: 0 0 14px; padding: 14px 16px; overflow: auto; border-radius: var(--radius-md); background: var(--color-surface-muted); font-size: 14px; }
+.nz-message .nz-prose pre { background: var(--color-surface); }
+.nz-prose table { width: 100%; margin: 10px 0 16px; border-collapse: collapse; font-size: 15px; }
+.nz-prose :is(th, td) { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--color-border); text-align: start; vertical-align: top; }
+
+/* Tree of selectable keys, with an example and a size. initializeTree() folds and links the checkboxes. */
+.nz-tree, .nz-tree ul { margin: 0; padding: 0; list-style: none; }
+.nz-tree { box-sizing: border-box; padding: 6px; border-radius: var(--radius-md); background: var(--nz-field-background, var(--color-surface)); }
+.nz-tree ul { padding-inline-start: 20px; }
+.nz-tree ul[hidden] { display: none; }
+.nz-tree-row { display: grid; grid-template-columns: 44px minmax(120px, 1.1fr) minmax(0, 1.3fr) 76px; align-items: center; min-height: 46px; padding-inline-end: 10px; border-radius: var(--radius-sm); }
+.nz-tree-row:hover { background: var(--color-soft); }
+.nz-tree-row > .nz-round-button[aria-expanded="true"]:not(:hover) { background: transparent; }
+.nz-tree-row > .nz-round-button { grid-column: 1; border-radius: var(--radius-sm); }
+.nz-tree-row > .nz-round-button .nz-icon { width: 18px; height: 18px; transition: transform 150ms; }
+.nz-tree-row > .nz-round-button[aria-expanded="true"] .nz-icon { transform: rotate(90deg); }
+.nz-tree-row > label { grid-column: 2; display: flex; align-items: center; gap: var(--space-3); min-height: 44px; min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+.nz-tree-row input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--color-accent); }
+.nz-tree-example { min-width: 0; padding-inline: var(--space-2) 10px; overflow: hidden; color: var(--color-text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.nz-tree-size { grid-column: 4; text-align: end; color: var(--color-text-secondary); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nz-tree-row[data-state="new"] { background: color-mix(in srgb, var(--color-info) 9%, transparent); }
+.nz-tree-row[data-state="missing"] { background: color-mix(in srgb, var(--color-error) 9%, transparent); }
+
+/* Ordered passes hanging on a thread, with what goes through between two of them. */
+.nz-thread { position: relative; margin: 0; padding: 0 0 0 40px; list-style: none; }
+.nz-thread::before { content: ""; position: absolute; top: 6px; bottom: 14px; left: 13px; width: 2px; background: var(--nz-tone, var(--color-accent)); }
+.nz-thread > li { position: relative; min-height: 44px; }
+.nz-thread > li::before { content: ""; position: absolute; top: 16px; left: -32px; width: 12px; height: 12px; background: var(--nz-tone, var(--color-accent)); box-shadow: 0 0 0 4px var(--nz-thread-surface, var(--color-surface)); }
+.nz-thread-flow { display: flex; align-items: center; font-size: 15px; font-weight: 600; }
+.nz-thread > .nz-thread-step { counter-increment: nz-thread; }
+.nz-thread { counter-reset: nz-thread; }
+.nz-thread > .nz-thread-step::before { content: counter(nz-thread); top: 6px; left: -40px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-accent-contrast); font-size: 14px; font-weight: 700; }
+.nz-thread-step > :is(h3, h4) { margin: 0; padding-top: 7px; font-size: 17px; font-weight: 650; line-height: 1.5; }
+.nz-thread-body { display: flex; flex-direction: column; gap: 14px; margin: 8px 0 12px; padding: 16px 18px; border-radius: var(--radius-md); background: var(--color-background); --nz-field-background: var(--color-surface); --nz-group-background: var(--color-surface); --nz-group-selected: var(--color-soft); }
+
+/* Horizontal stages of a job. */
+.nz-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 14px 12px; margin: 0; padding: 0; list-style: none; }
+.nz-steps li { --nz-step-tone: var(--color-text-secondary); display: grid; justify-items: center; align-content: start; gap: var(--space-1); min-width: 0; font-size: 14px; text-align: center; overflow-wrap: anywhere; }
+.nz-steps li > .nz-icon { box-sizing: border-box; width: 44px; height: 44px; padding: 11px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--nz-step-tone) 12%, var(--color-surface)); color: var(--nz-step-tone); }
+.nz-steps small { color: var(--nz-step-tone); font-size: 13px; }
+.nz-steps [data-state="done"] { --nz-step-tone: var(--color-success); }
+.nz-steps [data-state="running"] { --nz-step-tone: var(--color-info); }
+.nz-steps [data-state="error"] { --nz-step-tone: var(--color-error); }
+
+/* Live log. */
+.nz-log { box-sizing: border-box; height: clamp(310px, 42vh, 550px); padding: 10px 14px; overflow: auto; border-radius: var(--radius-md); background: var(--nz-field-background, var(--color-surface)); font: 12px/1.6 var(--font-mono); }
+.nz-log:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.nz-log-line { display: grid; grid-template-columns: 66px 46px 98px minmax(0, 1fr); gap: 6px; padding: 4px 0; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.nz-log-line > :nth-child(2) { font-weight: 600; }
+.nz-log-line > :last-child { color: var(--color-text); white-space: pre-wrap; }
+.nz-log-line[data-level="info"] > :nth-child(2), .nz-log-line > :nth-child(3) { color: var(--color-accent); }
+.nz-log-line[data-level="warning"] > :nth-child(2) { color: var(--color-warning); }
+.nz-log-line[data-level="error"] > :nth-child(2) { color: var(--color-error); }
+
+:is(.nz-dock-pill, .nz-citation):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Sign-in page: the same frame, with one card in the middle. */
+.nz-sign-in { display: grid; place-items: center; min-height: 100%; box-sizing: border-box; padding: var(--space-6) var(--space-4); }
+.nz-sign-in-card { box-sizing: border-box; width: min(100%, 400px); padding: clamp(24px, 6vw, 36px); border-radius: var(--radius-xl); background: var(--color-surface); text-align: center; }
+.nz-sign-in-mark { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 18px; border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-accent-contrast); }
+.nz-sign-in-card h1 { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+.nz-sign-in-card > p { margin: 6px 0 0; color: var(--color-text-secondary); font-size: 15px; }
+.nz-sign-in-card form { margin-top: 26px; text-align: start; }
+.nz-sign-in-card .nz-button { width: 100%; margin-top: 18px; }
+
+@media (max-width: 1240px) {
+  .nz-dock { grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 768px; margin-inline: auto; }
+  .nz-dock > :not(.nz-dock-info), .nz-dock-info { grid-column: 1; }
+  .nz-dock-info { justify-content: flex-start; min-height: 0; }
+  .nz-dock-info .nz-floating-card { right: auto; left: 0; }
+  .nz-side-panel:has(.nz-side-panel-body:not([hidden])) { width: min(300px, calc(100% - 20px)); margin: -10px; padding: 10px; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 10px 40px color-mix(in srgb, var(--color-shadow) 12%, transparent); }
+}
+@media (max-width: 1100px) {
+  .nz-columns { grid-template-columns: 230px minmax(220px, 280px) minmax(0, 1fr); }
+  .nz-columns-reader { padding: 28px 24px; }
+}
+/* One column at a time: data-step names the visible one. */
+@media (max-width: 900px) {
+  .nz-columns { grid-template-columns: minmax(0, 1fr); }
+  .nz-columns > * { display: none; border-radius: var(--radius-lg); }
+  .nz-columns:is(:not([data-step]), [data-step="list"]) > .nz-columns-list,
+  .nz-columns[data-step="detail"] > .nz-columns-detail,
+  .nz-columns[data-step="reader"] > .nz-columns-reader { display: block; }
+  .nz-columns-detail { padding-inline: var(--space-2); }
+  .nz-column-row { border-radius: var(--radius-md); }
+}
+@media (min-width: 901px) { .nz-columns-back { display: none; } }
+@media (max-width: 740px) {
+  .nz-workspace { --nz-workspace-edge: 10px; }
+  .nz-workspace-surface { border-radius: var(--radius-lg); }
+  .nz-workspace-page-content { padding: 72px 12px 20px; }
+  .nz-workspace-heading h1 { font-size: 24px; }
+  .nz-workspace-controls { right: 10px; gap: 2px; }
+  /* Four icons fit between the two buttons of a page on the left and the controls on the right. */
+  .nz-side-nav { top: 5px; right: auto; left: calc(50% - 3px); flex-direction: row; transform: translateX(-50%); }
+  .nz-side-nav a { min-width: 40px; padding: 0 10px; }
+  .nz-side-nav .nz-expand-label { display: none; }
+  .nz-tool-rail { top: 68px; right: 10px; }
+  .nz-dock { padding: 6px 10px 10px; }
+  .nz-dock-form { gap: 2px; padding-inline-start: 18px; }
+  .nz-dock-pill { max-width: 36%; padding: 0 8px; font-size: 14px; }
+  .nz-chat-scroll { padding: 80px 16px 16px; }
+  .nz-message-question { max-width: 88%; }
+  .nz-side-panel { left: 6px; }
+  .nz-side-panel:has(.nz-side-panel-body:not([hidden])) { margin: -4px; padding: 4px 4px 10px; }
+  .nz-result-panel { top: auto; bottom: 90px; left: 10px; width: calc(100% - 20px); max-height: 42%; }
+  .nz-tree-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .nz-tree-size { grid-column: 3; }
+  .nz-tree-example { grid-column: 2 / 4; grid-row: 2; margin-top: -5px; padding: 0 0 7px 32px; }
+  .nz-thread { padding-inline-start: 34px; }
+  .nz-thread > li::before { left: -26px; }
+  .nz-thread > .nz-thread-step::before { left: -34px; }
+  .nz-thread-body { padding: 14px; }
+}
+@media (max-width: 600px) {
+  .nz-log-line { grid-template-columns: 62px 45px 1fr; gap: 2px; }
+  .nz-log-line > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 380px) {
+  .nz-workspace .nz-round-button:not(.nz-dock-form > *) { width: 38px; height: 38px; }
+  .nz-side-nav a { min-width: 38px; height: 38px; padding: 0 9px; }
+}
+@media (max-width: 345px) {
+  .nz-side-nav { gap: 0; padding: 4px; }
+  .nz-side-nav a { min-width: 0; padding: 0 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nz-workspace-background, .nz-tree-row > .nz-round-button .nz-icon { transition: none; }
+}
+@media (forced-colors: active) {
+  .nz-side-nav, .nz-dock-form, .nz-result-panel, .nz-tool-rail { border: 1px solid CanvasText; }
+  .nz-side-nav a[aria-current="page"], .nz-column-row[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

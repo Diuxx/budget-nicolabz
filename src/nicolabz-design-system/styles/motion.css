@@ -1,0 +1,161 @@
+/* Opt-in animations. Load after components.css; pair scroll and pointer effects with motion.js. */
+
+.nz-title-word { display: inline-block; }
+.nz-title-reveal { text-wrap: balance; }
+.nz-reveal {
+  /* Without motion.js, revealed content simply stays visible. */
+  --nz-reveal-distance: 18px;
+}
+.nz-reveal-group { --nz-reveal-distance: 18px; }
+.nz-reveal-bars { --nz-reveal-distance: 0px; }
+
+.nz-halo {
+  /* The glow sits between the element's background and its content. */
+  position: relative;
+  isolation: isolate;
+}
+.nz-halo::before,
+.nz-halo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+.nz-halo::before {
+  background: radial-gradient(circle 220px at var(--nz-halo-x, 50%) var(--nz-halo-y, 50%), var(--nz-halo-fill, color-mix(in srgb, var(--nz-tone, var(--color-accent)) 20%, transparent)), transparent);
+}
+.nz-halo::after {
+  inset: -1px;
+  z-index: 0;
+  padding: 1.5px;
+  background: radial-gradient(circle 180px at var(--nz-halo-x, 50%) var(--nz-halo-y, 50%), var(--nz-tone, var(--color-accent)), transparent);
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+}
+.nz-halo[data-halo="on"]::before,
+.nz-halo[data-halo="on"]::after { opacity: 1; }
+.nz-halo-border { --nz-halo-fill: transparent; }
+
+.nz-press {
+  /* Individual transform properties combine with the component's own transform. */
+  transition: scale var(--duration-fast) var(--ease-standard), background-color var(--duration-fast);
+}
+.nz-lift { transition: translate var(--duration-base) var(--ease-enter), box-shadow var(--duration-base) var(--ease-standard); }
+
+.nz-icon-swap { display: inline-grid; place-items: center; }
+.nz-icon-swap > * { grid-area: 1 / 1; transition: opacity var(--duration-base) var(--ease-standard), scale var(--duration-base) var(--ease-emphasized), rotate var(--duration-base) var(--ease-enter); }
+.nz-icon-swap > :last-child,
+:is([aria-pressed="true"], [aria-expanded="true"], [data-state="done"]) .nz-icon-swap > :first-child { opacity: 0; scale: .5; rotate: -90deg; }
+:is([aria-pressed="true"], [aria-expanded="true"], [data-state="done"]) .nz-icon-swap > :last-child { opacity: 1; scale: 1; rotate: 0deg; }
+
+.nz-accordion-fluid { interpolate-size: allow-keywords; }
+.nz-accordion-fluid::details-content {
+  block-size: 0;
+  overflow: clip;
+  opacity: 0;
+  transition: block-size var(--duration-base) var(--ease-enter), opacity var(--duration-base) var(--ease-standard), content-visibility var(--duration-base) allow-discrete;
+}
+.nz-accordion-fluid[open]::details-content { block-size: auto; opacity: 1; }
+
+.nz-loading-swap {
+  /* First child: placeholder. Last child: loaded content. */
+  display: grid;
+}
+.nz-loading-swap > * { grid-area: 1 / 1; min-width: 0; transition: opacity var(--duration-slow) var(--ease-standard), visibility var(--duration-slow); }
+.nz-loading-swap[aria-busy="true"] > :last-child,
+.nz-loading-swap:not([aria-busy="true"]) > :first-child { visibility: hidden; opacity: 0; }
+
+.nz-check-draw { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.nz-pinned {
+  /* One frame is visible at a time, driven by data-active on frames and steps. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-8);
+}
+.nz-pinned-visual { position: sticky; inset-block-start: var(--nz-pinned-offset, var(--space-16)); align-self: start; display: grid; z-index: 1; }
+.nz-pinned-frame { grid-area: 1 / 1; min-width: 0; }
+.nz-pinned-steps[data-ready] .nz-pinned-step { transition: opacity var(--duration-base) var(--ease-standard); }
+.nz-pinned-steps[data-ready] .nz-pinned-step:not([data-active]) { opacity: .6; }
+.nz-pinned-visual[data-ready] .nz-pinned-frame { transition: opacity var(--duration-slow) var(--ease-standard), scale var(--duration-slow) var(--ease-enter), visibility var(--duration-slow); }
+.nz-pinned-visual[data-ready] .nz-pinned-frame:not([data-active]) { visibility: hidden; opacity: 0; scale: .97; }
+.nz-pinned-step { min-height: 60vh; display: grid; align-content: center; }
+
+.nz-aurora { position: relative; isolation: isolate; overflow: clip; }
+.nz-aurora::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--art-opacity);
+  background:
+    radial-gradient(circle at 32% 38%, var(--color-art-lavender), transparent 32%),
+    radial-gradient(circle at 66% 34%, var(--color-art-blue), transparent 34%),
+    radial-gradient(circle at 62% 66%, var(--color-art-mint), transparent 32%),
+    radial-gradient(circle at 36% 68%, var(--color-art-peach), transparent 32%);
+}
+
+@media (hover: hover) {
+  .nz-lift:hover { translate: 0 -4px; box-shadow: 0 14px 28px color-mix(in srgb, var(--color-shadow) 12%, transparent); }
+}
+.nz-lift:active {
+  /* Touch screens have no hover: pressing gives the same feedback. */
+  translate: 0 -1px;
+}
+.nz-press:active:not(:disabled) { scale: .96; }
+
+@media (max-width: 740px) {
+  .nz-pinned { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nz-reveal-ready { opacity: 0; translate: 0 var(--nz-reveal-distance, 18px); }
+  .nz-reveal-ready.nz-reveal-visible {
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity var(--duration-slow) var(--ease-standard), translate var(--duration-slow) var(--ease-enter);
+    transition-delay: calc(var(--nz-motion-index, 0) * var(--nz-stagger, 70ms));
+  }
+  .nz-reveal-bars.nz-reveal-ready { opacity: 1; translate: none; }
+  .nz-reveal-bars.nz-reveal-ready .nz-bar::before { scale: 1 0; transform-origin: bottom; }
+  .nz-reveal-bars.nz-reveal-visible .nz-bar::before {
+    scale: 1 1;
+    transition: scale var(--duration-slow) var(--ease-enter) calc(var(--nz-motion-index, 0) * 40ms);
+  }
+
+  .nz-title-word { animation: nz-title-word var(--duration-slow) var(--ease-enter) both calc(var(--nz-motion-index, 0) * var(--nz-stagger, 70ms)); }
+  .nz-shake { animation: nz-shake 400ms var(--ease-standard); }
+  .nz-pop { animation: nz-pop var(--duration-base) var(--ease-emphasized); }
+  .nz-check-draw path { stroke-dasharray: 1; animation: nz-check-draw var(--duration-slow) var(--ease-enter) both; }
+  .nz-aurora::before { animation: nz-aurora 28s ease-in-out infinite alternate; }
+  .nz-aurora[data-paused]::before { animation-play-state: paused; }
+}
+
+@keyframes nz-title-word { from { opacity: 0; translate: 0 .6em; } }
+@keyframes nz-shake { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
+@keyframes nz-pop { from { opacity: 0; scale: .8; } }
+@keyframes nz-check-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes nz-aurora { from { transform: translate3d(-6%, -3%, 0) rotate(0deg); } to { transform: translate3d(6%, 5%, 0) rotate(24deg) scale(1.12); } }
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) { animation-duration: var(--duration-slow); animation-timing-function: var(--ease-enter); }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: var(--duration-base); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nz-halo::before, .nz-halo::after, .nz-press, .nz-lift, .nz-icon-swap > *,
+  .nz-loading-swap > *, .nz-pinned-step, .nz-pinned-visual[data-ready] .nz-pinned-frame,
+  .nz-accordion-fluid::details-content { transition: none; }
+  .nz-lift:hover, .nz-lift:active { translate: none; }
+  .nz-press:active:not(:disabled) { scale: none; }
+}
+@media print {
+  .nz-reveal-ready { opacity: 1; translate: none; }
+}

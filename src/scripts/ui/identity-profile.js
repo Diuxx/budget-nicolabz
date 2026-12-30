@@ -9,11 +9,6 @@ function showItem(root, selector, visible) {
   if (node) node.hidden = !visible;
 }
 
-function initialLetters(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  return parts.length ? parts.slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase('fr') : '?';
-}
-
 function allowedPicture(url) {
   if (typeof url !== 'string') return null;
   try {
@@ -22,10 +17,31 @@ function allowedPicture(url) {
   } catch { return null; }
 }
 
-/**
- * Les attributs sont utilisés plutôt que les propriétés JS : si le Web Component
- * n'est pas encore défini au moment du retour OAuth, sa mise à niveau reste sûre.
- */
+/** The initial stays visible until the picture loads, or when it fails. */
+function renderAvatar(avatar, name, picture) {
+  avatar.textContent = Array.from(name)[0]?.toLocaleUpperCase('fr') ?? '';
+  if (!picture) return;
+  const image = document.createElement('img');
+  image.alt = '';
+  image.referrerPolicy = 'no-referrer';
+  image.src = picture;
+  avatar.append(image);
+}
+
+/** Selects the wording shared by the Nicolabz applications. */
+function selectSyncState({ authenticated, driveConnected, checking, offline, error, locallyModified, syncing, driveReconnectRequired, syncFailed }) {
+  const states = window.nicolabzComponents.syncStates;
+  if (offline) return states.offline;
+  if (syncing) return states.syncing;
+  if (checking && !authenticated) return states.checking;
+  if (error) return states.unavailable;
+  if (!authenticated) return states.local;
+  if (driveReconnectRequired) return states.driveExpired;
+  if (!driveConnected) return states.driveRequired;
+  if (syncFailed) return states.failed;
+  return locallyModified ? states.pending : states.synced;
+}
+
 export function renderIdentityProfile(root, { session, checking = false, offline = false, error = null, locallyModified = false, syncing = false, driveReconnectRequired = false, syncFailed = false }) {
   const user = session.authenticated && session.user ? session.user : null;
   const authenticated = Boolean(user);
@@ -33,39 +49,15 @@ export function renderIdentityProfile(root, { session, checking = false, offline
   const avatar = root.querySelector('#profileAvatar');
   if (avatar) {
     avatar.hidden = !authenticated;
-    const name = user?.name || user?.email || '';
-    avatar.setAttribute('initials', initialLetters(name));
-    avatar.setAttribute('label', authenticated ? `Compte Google de ${name}` : 'Compte Google non connecté');
-    const picture = offline ? null : allowedPicture(user?.picture);
-    if (picture) avatar.setAttribute('image', picture);
-    else avatar.removeAttribute('image');
+    renderAvatar(avatar, user?.name || user?.email || '', offline ? null : allowedPicture(user?.picture));
   }
 
-  const state = offline ? 'offline' : syncing ? 'syncing' : checking && !authenticated ? 'loading' : error ? 'error'
-    : authenticated && !driveConnected ? 'attention' : authenticated && syncFailed ? 'error'
-    : driveConnected && locallyModified ? 'pending' : authenticated ? 'connected' : 'local';
-  const headline = offline ? 'Hors connexion' : state === 'syncing' ? 'Sauvegarde en cours…'
-    : state === 'loading' ? 'Vérification…'
-    : error ? 'Service indisponible'
-    : !authenticated ? 'Mode local'
-    : driveReconnectRequired ? 'Drive à réautoriser'
-    : !driveConnected ? 'Drive à autoriser'
-    : syncFailed ? 'Synchronisation à reprendre'
-    : locallyModified ? 'En attente' : 'Synchronisé';
+  const { label, tone } = selectSyncState({
+    authenticated, driveConnected, checking, offline, error, locallyModified, syncing, driveReconnectRequired, syncFailed,
+  });
   const indicator = root.querySelector('#saveIndicator');
-  if (indicator) {
-    indicator.dataset.state = state;
-    indicator.title = offline ? 'Hors connexion · budget enregistré localement' : state === 'syncing' ? headline
-      : error ? `Connexion au service impossible : ${error}`
-      : driveReconnectRequired ? 'Drive à réautoriser dans Paramètres · Sauvegarde locale active'
-      : authenticated && !driveConnected ? 'Drive à autoriser dans Paramètres · Sauvegarde locale active'
-      : syncFailed ? 'Synchronisation à reprendre dans Paramètres · Sauvegarde locale active'
-      : state === 'pending' ? 'Modifications enregistrées localement · en attente de synchronisation'
-      : driveConnected ? 'Google connecté · Drive autorisé · Sauvegarde locale active'
-      : authenticated ? 'Compte Google connecté · Drive à autoriser · Sauvegarde locale active'
-      : 'Budget enregistré localement dans ce navigateur';
-  }
-  setText(root, '#connection-status', headline);
+  if (indicator) indicator.dataset.state = tone ?? '';
+  setText(root, '#connection-status', label);
   setText(root, '#profileName', user?.name || (offline ? 'Mode hors connexion' : checking ? 'Vérification de la session…' : error ? 'Service indisponible' : 'Non connecté'));
   setText(root, '#profileEmail', user?.email || (offline ? 'Session à vérifier au retour du réseau' : error ? error : 'Connexion via Nicolabz Identity'));
   setText(root, '#profileDriveState', offline ? 'Données locales · synchronisation suspendue' : driveReconnectRequired ? 'Drive à réautoriser dans Paramètres'

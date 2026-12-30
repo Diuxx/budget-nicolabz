@@ -1,0 +1,39 @@
+<!-- Reference with <use>: the page theme supplies the colours through CSS variables. -->
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="landscape" viewBox="0 0 400 210" preserveAspectRatio="none">
+    <ellipse cx="284" cy="68" rx="26" ry="31" style="fill:var(--color-scene-sun)"/>
+    <path style="fill:var(--color-scene-hill1)" d="M0 112Q95 29 191 80T400 45V210H0"/>
+    <path style="fill:var(--color-scene-hill2)" d="M0 100Q145 138 268 85T400 57V210H0"/>
+    <path style="fill:var(--color-scene-hill3)" d="M0 94Q99 46 226 105T400 90V210H0"/>
+    <path style="fill:var(--color-scene-hill4)" d="M0 153Q160 157 270 119T400 82V210H0"/>
+    <g style="fill:var(--color-scene-trees)">
+      <path transform="translate(174 142) scale(0.45)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(183 139.85) scale(0.376)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(192 137.7) scale(0.33)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(201 135.55) scale(0.332)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(210 133.4) scale(0.387)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(219 131.25) scale(0.483)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(228 129.1) scale(0.595)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(237 126.95) scale(0.694)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(246 124.8) scale(0.753)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(255 122.65) scale(0.761)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(264 120.5) scale(0.719)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(273 118.35) scale(0.646)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(282 116.2) scale(0.571)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(291 114.05) scale(0.521)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(300 111.9) scale(0.518)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(309 109.75) scale(0.569)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(318 107.6) scale(0.662)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(327 105.45) scale(0.773)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(336 103.3) scale(0.874)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(345 101.15) scale(0.938)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(354 99) scale(0.951)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(363 96.85) scale(0.913)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(372 94.7) scale(0.842)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(381 92.55) scale(0.766)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(390 90.4) scale(0.713)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+      <path transform="translate(399 88.25) scale(0.705)" d="M0 -48l-8 22h4l-9 16h6l-9 15h32L7-10h6L4-26h4Z"/>
+    </g>
+    <path style="fill:none;stroke:var(--color-scene-birds)" stroke-width="1.5" d="M207 43q6-1 10 4q2-6 10-7m-39 15q5-1 7 3q2-4 7-5"/>
+  </symbol>
+</svg>

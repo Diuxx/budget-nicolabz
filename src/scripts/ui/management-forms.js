@@ -1,5 +1,6 @@
 import { confirmAction } from './alerts.js';
 import { PROJECT_TYPES } from '../core/model.js';
+import { periodLabel } from '../core/period-model.js';
 import { saveProject, saveAccount, saveReference, prepareReferenceRemoval } from '../core/budget-editing.js';
 
 export function createManagementForms({model,dialog,openForm,mutate}){
@@ -33,9 +34,18 @@ export function createManagementForms({model,dialog,openForm,mutate}){
     typeControl.addEventListener('change',updateProjectFields);updateProjectFields();
   }
 
+  function openingFields(account){
+    if(model.data.version!==2)return [];
+    const months=[...new Set([...model.data.periods.map(period=>period.date),model.selectedPeriod,account?.openingPeriod].filter(Boolean))].sort();
+    return [
+      {name:'openingBalance',label:'Solde de départ (€)',type:'number',value:account?.openingBalance,min:'',required:false},
+      {name:'openingPeriod',label:'Au début de',type:'select',value:account?.openingPeriod??model.selectedPeriod,options:months.map(value=>({value,label:periodLabel(value)}))},
+    ];
+  }
   function accountForm(account){openForm(account?'Modifier le compte':'Ajouter un compte',[
-    {name:'name',label:'Nom du compte',type:'text',value:account?.name||''},{name:'type',label:'Type de compte',type:'select',value:account?.type||'Compte courant',options:['Compte courant','Épargne','Livret','Compte partagé','Autre'].map(value=>({value,label:value}))}
-  ],values=>{saveAccount(model.data,account,values);});}
+    {name:'name',label:'Nom du compte',type:'text',value:account?.name||''},{name:'type',label:'Type de compte',type:'select',value:account?.type||'Compte courant',options:['Compte courant','Épargne','Livret','Compte partagé','Autre'].map(value=>({value,label:value}))},
+    ...openingFields(account)
+  ],values=>{saveAccount(model.data,account,values);},model.data.version===2?'Saisissez le solde avant toute opération de ce mois, salaire compris. Il est ensuite reporté de mois en mois.':'');}
   function referenceForm(kind,item){
     const types=kind==='income-type';
     openForm(item?'Modifier':'Ajouter',[

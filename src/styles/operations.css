@@ -406,6 +406,103 @@
 .op .full {
   width: 100%;
 }
+.op .panel.accounts {
+  padding: 0;
+}
+.op .balance {
+  background: #153d32;
+  color: white;
+  padding: 18px;
+}
+.op .balance > strong {
+  display: block;
+  font-size: 36px;
+  line-height: 1.2;
+  letter-spacing: -1.4px;
+}
+.op .balance h2 {
+  font-size: 15px;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+}
+.op .balance small {
+  color: #def0e6;
+}
+.op .balance .overdrawn {
+  color: #ffa4a4;
+}
+.op .forecast {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid #ffffff36;
+}
+.op .forecast b {
+  display: block;
+  font-size: 17px;
+  margin-top: 2px;
+}
+.op .account-rows {
+  padding: 12px 8px 8px;
+}
+.op .account-columns,
+.op .account-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(76px, auto) minmax(76px, auto);
+  gap: 8px;
+  width: 100%;
+  padding: 0 10px;
+}
+.op .account-columns {
+  padding-bottom: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.op .account-row {
+  min-height: 50px;
+  font-size: 14px;
+}
+.op .account-rows :is(.account-columns, .account-row) > * {
+  text-align: right;
+  white-space: nowrap;
+}
+.op .account-rows :is(.account-columns, .account-row) > :first-child {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op .account-row > :nth-child(2) {
+  font-weight: 400;
+}
+.op .account-row[aria-pressed='true'] {
+  background: var(--tint);
+}
+.op .account-row .overdrawn {
+  color: var(--color-error);
+}
+.op .opening {
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 0 18px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-weight: 400;
+}
+.op .opening .missing {
+  color: var(--color-warning);
+}
+.op .metric {
+  margin-top: 16px;
+}
+.op .metric b {
+  color: var(--ink);
+}
+.op .metric .progress {
+  height: 6px;
+  margin: 7px 0 0;
+}
 @property --sweep {
   syntax: '<angle>';
   inherits: false;
@@ -880,10 +977,10 @@ dialog.op {
 }
 .nz-app-shell .nz-top-nav .nz-nav-link.active {
   background: none;
-  color: var(--accent);
+  color: var(--color-nav-active-text);
 }
 .nz-app-shell .nz-top-nav .nz-nav-link.active::before {
-  background: var(--color-success-surface);
+  background: var(--color-nav-active);
 }
 .op .hero h1.balance-positive {
   color: white;
@@ -1064,5 +1161,13 @@ wa-dialog#modal::part(dialog) {
 @media (max-width: 600px) {
   .op .management-grid {
     gap: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .op .account-columns,
+  .op .account-row {
+    grid-template-columns: minmax(0, 1fr) minmax(66px, auto) minmax(66px, auto);
+    gap: 5px;
+    font-size: 12px;
   }
 }

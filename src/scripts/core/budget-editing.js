@@ -42,7 +42,12 @@ export function saveProject(data,project,value){
     else {const existing=data.projects.find(item=>item.id===project.id);delete existing.loanAmount;delete existing.loanMonths;delete existing.loanPayment;Object.assign(existing,value);}
 }
 
-export function saveAccount(data,account,values){if(account)Object.assign(data.accounts.find(item=>item.id===account.id),values);else data.accounts.push({id:id(),...values});}
+export function saveAccount(data,account,{openingBalance,openingPeriod,...values}){
+  const existing=account&&data.accounts.find(item=>item.id===account.id);
+  if(openingBalance!==undefined&&existing){delete existing.openingBalance;delete existing.openingPeriod;}
+  if(openingBalance!==undefined&&openingBalance!==null)Object.assign(values,{openingBalance,openingPeriod});
+  if(existing)Object.assign(existing,values);else data.accounts.push({id:id(),...values});
+}
 
 export function saveReference(data,kind,item,values){const types=kind==='income-type';const live=types?data.incomeTypes:data.expenseCategories;if(types)values.saving=values.saving==='yes';if(item)Object.assign(live.find(entry=>entry.id===item.id),values);else live.push({id:id(),...values});}
 

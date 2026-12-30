@@ -173,14 +173,23 @@ after all operations. Each entry has one amount, an optional date within the
 month and an independent clearing flag. Use the circle to confirm a movement
 against a statement. Use **Annuler** to undo it or tap the circle again.
 Clearing changes confirmed totals while keeping the monthly budget stable.
-Amounts reflect movements and exclude opening account balances.
+Monthly totals reflect movements and exclude opening account balances.
+
+**Budget** starts with the balance of each account to date, what is still to
+come and the end of the month. The balance to date counts cleared movements
+and **Déjà dépensé**, even before clearing: spendings on an expense leave its
+account, spendings on a transfer leave the account that received it. Internal transfers leave the source
+account and reach the destination one. Tap an account to show it and filter
+the operations. Its opening balance is entered once, as it was before any
+operation of the chosen month, and is then carried from month to month.
+Without it, the amounts only reflect the movements of the displayed month.
 
 Under the amount of a fixed or variable expense, or of an internal transfer,
 **Déjà dépensé** lists what has been spent so far. The ledger then shows what
 is left, with the planned amount below it, and flags an exceeded amount in red.
 Totals count the planned amount of an expense, or what was spent once it is
-exceeded. Internal transfers are not expenses, so their overrun is only shown
-on their own line.
+exceeded. Internal transfers are not expenses, so their overrun leaves these
+totals unchanged and only reduces the balance of the account that received them.
 Duplicates and monthly copies start without these spendings.
 
 Select the label to edit, duplicate or delete an operation. Use **+** for
@@ -199,7 +208,7 @@ the initial amount. Clearing and reversing a credit installment updates the
 repayment total. Fully repaid credits are excluded from monthly copies.
 
 The app shell, theme, icons, components and tables use Nicolabz Design System
-`0770b8f`. Refresh the local copy from an adjacent checkout with
+`518f710`. Refresh the local copy from an adjacent checkout with
 `npm run sync:design-system`, then run `npm run check` and review the diff.
 
 On screens up to 590 px wide, the bottom bar shows four views and **Plus**.
@@ -306,19 +315,64 @@ JSON backups and never commit financial data or credentials.
 
 ## Deployment
 
-`ops/deploy.sh` installs dependencies, tests, builds, and publishes the static site
-under `/var/www/pecule`. It requires npm, rsync, Nginx, and, for HTTPS setup,
-certbot with its Nginx plugin. Point DNS to the server and open ports 80 and 443.
+The server needs Nginx, Certbot with its Nginx plugin, `sudo` and Node.js 20 or newer (24.15 or later in the 24.x line with `--angular`).
+Pécule itself is static files: nothing runs after the deployment.
+
+Before the first deployment:
+
+1. Point the DNS record of `pecule.nicolabz.dev` to the server, with ports 80 and 443 open.
+2. Register the deployed origin with the Identity server as described above.
+
+Then, from a clone of the repository on the server:
 
 ```bash
-bash ops/deploy.sh --domain=pecule.example.com --email=admin@example.com --ssl
-bash ops/deploy.sh
-bash ops/deploy.sh --release
+bash ops/deploy.sh --ssl --email=you@example.org
+bash ops/check.sh
 ```
 
-The first command configures Nginx and requests a certificate. Without
-`--release`, the script updates the current release; `--release` creates a new
-one and switches the `current` link. `--nginx` configures Nginx without
-requesting a certificate. `DOMAIN` and `CERTBOT_EMAIL` can also supply the
-domain and email. An existing HTTPS configuration for the domain is preserved.
-Register the deployed origin with the Identity server as described above.
+| Command | Purpose |
+| --- | --- |
+| `bash ops/deploy.sh` | Test, build and publish a new release; no `sudo` after the first run |
+| `bash ops/deploy.sh --angular` | Publish the Angular preview instead of the default Eleventy version |
+| `bash ops/deploy.sh --nginx` | Also reinstall the headers after a change in `ops/nginx/` |
+| `bash ops/deploy.sh --rollback` | Return to the previous release |
+| `bash ops/check.sh` | Check pages, headers, HTTPS and the Identity declaration, without changing anything |
+| `bash ops/clean.sh` | Remove Pécule from the server after a confirmation; `--dry-run` only shows the plan |
+
+Pass `--domain=` to `deploy.sh`, or an address to `check.sh`, for another domain. Releases are in
+`/var/www/pecule/releases`; the last five are kept and older ones are deleted. A failed build or test leaves the site
+unchanged, and an Nginx configuration that fails its test is restored. Once Certbot has added HTTPS, the script keeps
+`/etc/nginx/sites-available/pecule` and replaces only `/etc/nginx/snippets/pecule-headers.conf`.
+
+A site first deployed before `ops/nginx/` existed keeps its headers inside the Nginx site file, so `--nginx` does not change
+them. The values are the same. To move it to the separate file, clean and deploy again as for a domain change.
+
+`--release` is still accepted but no longer needed: every deployment creates a release.
+
+The Angular preview needs one address per screen. `--angular` adds them only when it writes the Nginx site, so not on a
+site already in HTTPS: clean first, then deploy with `--angular --ssl`.
+
+### Remove or change the domain
+
+`ops/clean.sh` removes the Nginx site, its headers file, `/var/www/pecule` and the certificate named in the site
+configuration. It keeps a certificate that covers other names or that another site uses. It refuses to touch a
+configuration that does not serve `/var/www/pecule`, and restores the site if Nginx rejects the result. Other sites,
+Nicolabz Identity, the clone and the budgets are left alone.
+
+Running `deploy.sh` with another `--domain=` is not enough once HTTPS is set up, because it keeps the existing Nginx site.
+To change the domain:
+
+1. On every device, synchronize or export the budget: the new address starts with empty storage.
+2. Point the DNS record of the new domain to the server, and add its origin to `pecule` in Nicolabz Identity.
+3. On the server:
+
+   ```bash
+   bash ops/clean.sh
+   bash ops/deploy.sh --ssl --domain=new.example.org --email=you@example.org
+   bash ops/check.sh https://new.example.org
+   ```
+
+4. On every device, open the new address and get the budget back from Google Drive or from the export.
+
+The site is offline between the two commands. Let's Encrypt limits how many certificates one domain can get per week, so
+avoid repeating this for the same domain.

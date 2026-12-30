@@ -187,6 +187,181 @@
     });
   }
 
+  // Shared wording of the account and synchronization states, so that every application says the same thing.
+  // `tone` is the data-state of .nz-status-indicator; null keeps the neutral color.
+  const syncStates = freezeStates({
+    checking: { label: "Vérification…", tone: null },
+    local: { label: "Mode local", tone: null },
+    connected: { label: "Connecté", tone: "success" },
+    syncing: { label: "Sauvegarde en cours…", tone: null },
+    synced: { label: "Synchronisé", tone: "success" },
+    pending: { label: "En attente", tone: null },
+    offline: { label: "Hors connexion", tone: null },
+    unavailable: { label: "Service indisponible", tone: null },
+    signedOut: { label: "Compte à reconnecter", tone: "error" },
+    driveRequired: { label: "Drive à autoriser", tone: "error" },
+    driveExpired: { label: "Drive à réautoriser", tone: "error" },
+    failed: { label: "Synchronisation à reprendre", tone: "error" }
+  });
+
+  function freezeStates(states) {
+    for (const state of Object.values(states)) Object.freeze(state);
+    return Object.freeze(states);
+  }
+
+  // A failed picture would cover the initial with the browser's broken image icon.
+  function toggleAvatarPicture(event) {
+    if (event.target.matches?.(".nz-avatar img")) event.target.hidden = event.type === "error";
+  }
+  // Both events do not bubble: listening on capture also covers avatars added later.
+  document.addEventListener("error", toggleAvatarPicture, true);
+  document.addEventListener("load", toggleAvatarPicture, true);
+
+  let openCard = null;
+
+  function closeOnOutsidePress(event) {
+    // The composed path still holds the elements that a click handler is about to replace.
+    const path = event.composedPath();
+    if (openCard && !path.includes(openCard.card) && !path.includes(openCard.trigger)) openCard.close(false);
+  }
+
+  function closeOnEscape(event) {
+    if (event.key !== "Escape" || !openCard || document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    openCard.close();
+  }
+
+  /**
+   * Connects a button to a non-modal card. Only one card stays open at a time.
+   * `onOpen` may return false, or a promise of false, to keep the card closed.
+   */
+  function initializeFloatingCard(trigger, card, { onOpen } = {}) {
+    if (!trigger || !card || !card.id) throw new Error("A floating card requires a trigger and a card with an id.");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("aria-controls", card.id);
+    card.hidden = true;
+
+    const handle = {
+      trigger,
+      card,
+      open() {
+        if (openCard === handle) return;
+        openCard?.close(false);
+        openCard = handle;
+        card.hidden = false;
+        trigger.setAttribute("aria-expanded", "true");
+        document.addEventListener("pointerdown", closeOnOutsidePress);
+        document.addEventListener("keydown", closeOnEscape);
+      },
+      close(restoreFocus = true) {
+        if (openCard !== handle) return;
+        openCard = null;
+        card.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+        document.removeEventListener("pointerdown", closeOnOutsidePress);
+        document.removeEventListener("keydown", closeOnEscape);
+        if (restoreFocus) trigger.focus();
+      },
+      destroy() {
+        handle.close(false);
+        trigger.removeEventListener("click", toggle);
+      }
+    };
+
+    async function toggle() {
+      if (openCard === handle) handle.close();
+      else if (!onOpen || (await onOpen()) !== false) handle.open();
+    }
+    trigger.addEventListener("click", toggle);
+    return handle;
+  }
+
+  /**
+   * Folds the branches of a .nz-tree and links each checkbox to those below it.
+   * A partly selected branch is indeterminate.
+   */
+  function initializeTree(tree) {
+    const ownBox = (item) => item.querySelector(":scope > .nz-tree-row input[type='checkbox']");
+    const childItems = (item) => Array.from(item.querySelectorAll(":scope > ul > li"));
+
+    function sync(item) {
+      const children = childItems(item);
+      children.forEach(sync);
+      const box = ownBox(item);
+      const boxes = children.map(ownBox).filter(Boolean);
+      if (!box || !boxes.length) return;
+      box.checked = boxes.every((child) => child.checked);
+      box.indeterminate = !box.checked && boxes.some((child) => child.checked || child.indeterminate);
+    }
+    const syncAll = () => Array.from(tree.children).forEach(sync);
+
+    tree.addEventListener("click", (event) => {
+      const button = event.target.closest(".nz-tree-row > button[aria-expanded]");
+      if (!button) return;
+      const isOpen = button.getAttribute("aria-expanded") === "true";
+      button.setAttribute("aria-expanded", String(!isOpen));
+      button.closest("li").querySelector(":scope > ul").hidden = isOpen;
+    });
+    tree.addEventListener("change", (event) => {
+      const { checked } = event.target;
+      for (const box of event.target.closest("li").querySelectorAll("ul input[type='checkbox']:not(:disabled)")) box.checked = checked;
+      syncAll();
+    });
+    syncAll();
+    return { refresh: syncAll };
+  }
+
+  /**
+   * Shows the actions of a .nz-history-row and edits its title in place.
+   * onRename receives the new title, and only when it changed.
+   */
+  function initializeHistoryRow(row, { onRename } = {}) {
+    const part = (name) => row.querySelector(`[data-part="${name}"]`);
+    const open = row.querySelector(".nz-history-open");
+    const title = open.querySelector("span");
+    const more = part("more");
+    const actions = part("actions");
+    const form = part("form");
+    const input = form.querySelector("input");
+
+    function showActions(isOpen) {
+      actions.hidden = !isOpen;
+      more.setAttribute("aria-expanded", String(isOpen));
+    }
+    function edit(isEditing) {
+      showActions(false);
+      form.hidden = !isEditing;
+      open.hidden = isEditing;
+      more.hidden = isEditing;
+    }
+
+    more.addEventListener("click", () => showActions(actions.hidden));
+    part("rename").addEventListener("click", () => {
+      edit(true);
+      input.value = title.textContent;
+      input.select();
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      // A panel around the history can also close on Escape.
+      event.preventDefault();
+      event.stopPropagation();
+      edit(false);
+      more.focus();
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const next = input.value.trim();
+      edit(false);
+      more.focus();
+      if (!next || next === title.textContent) return;
+      title.textContent = next;
+      onRename?.(next);
+    });
+    showActions(false);
+    return { showActions, edit };
+  }
+
   function getTableRowGroups(rows) {
     const groups = [];
     for (const row of rows) {
@@ -332,7 +507,7 @@
     }
   }
 
-  global.nicolabzComponents = { initializeTabs, initializeTooltip, initializeDropdown, initializeTable, showToast };
+  global.nicolabzComponents = { initializeTabs, initializeTooltip, initializeDropdown, initializeTable, initializeFloatingCard, initializeTree, initializeHistoryRow, showToast, syncStates };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initializeOptInTables, { once: true });
   } else {

@@ -67,6 +67,13 @@ Optimize for human understanding, not code brevity or sophistication.
 ## Deployment
 
 - Keep deployment scripts in `ops/`.
+- Manage every deployment with these three scripts, never with manual server changes:
+  - `ops/deploy.sh` installs, updates and rolls back the application.
+  - `ops/check.sh` verifies the deployed site without changing anything.
+  - `ops/clean.sh` removes what `deploy.sh` installed for this application, and nothing else. It shows its plan,
+    supports `--dry-run` and asks for confirmation.
+- Keep the three consistent: when `deploy.sh` creates or renames a server resource, update `clean.sh`, and
+  `check.sh` when the result can be verified from outside, in the same change.
 - Include a short deployment note in `README.md` and detailed, verified
   deployment instructions in `docs/USAGE.md`.
 
