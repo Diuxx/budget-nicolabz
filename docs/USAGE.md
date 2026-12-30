@@ -313,19 +313,64 @@ JSON backups and never commit financial data or credentials.
 
 ## Deployment
 
-`ops/deploy.sh` installs dependencies, tests, builds, and publishes the static site
-under `/var/www/pecule`. It requires npm, rsync, Nginx, and, for HTTPS setup,
-certbot with its Nginx plugin. Point DNS to the server and open ports 80 and 443.
+The server needs Nginx, Certbot with its Nginx plugin, `sudo` and Node.js 20 or newer (24.15 or later in the 24.x line with `--angular`).
+Pécule itself is static files: nothing runs after the deployment.
+
+Before the first deployment:
+
+1. Point the DNS record of `pecule.nicolabz.dev` to the server, with ports 80 and 443 open.
+2. Register the deployed origin with the Identity server as described above.
+
+Then, from a clone of the repository on the server:
 
 ```bash
-bash ops/deploy.sh --domain=pecule.example.com --email=admin@example.com --ssl
-bash ops/deploy.sh
-bash ops/deploy.sh --release
+bash ops/deploy.sh --ssl --email=you@example.org
+bash ops/check.sh
 ```
 
-The first command configures Nginx and requests a certificate. Without
-`--release`, the script updates the current release; `--release` creates a new
-one and switches the `current` link. `--nginx` configures Nginx without
-requesting a certificate. `DOMAIN` and `CERTBOT_EMAIL` can also supply the
-domain and email. An existing HTTPS configuration for the domain is preserved.
-Register the deployed origin with the Identity server as described above.
+| Command | Purpose |
+| --- | --- |
+| `bash ops/deploy.sh` | Test, build and publish a new release; no `sudo` after the first run |
+| `bash ops/deploy.sh --angular` | Publish the Angular preview instead of the default Eleventy version |
+| `bash ops/deploy.sh --nginx` | Also reinstall the headers after a change in `ops/nginx/` |
+| `bash ops/deploy.sh --rollback` | Return to the previous release |
+| `bash ops/check.sh` | Check pages, headers, HTTPS and the Identity declaration, without changing anything |
+| `bash ops/clean.sh` | Remove Pécule from the server after a confirmation; `--dry-run` only shows the plan |
+
+Pass `--domain=` to `deploy.sh`, or an address to `check.sh`, for another domain. Releases are in
+`/var/www/pecule/releases`; the last five are kept and older ones are deleted. A failed build or test leaves the site
+unchanged, and an Nginx configuration that fails its test is restored. Once Certbot has added HTTPS, the script keeps
+`/etc/nginx/sites-available/pecule` and replaces only `/etc/nginx/snippets/pecule-headers.conf`.
+
+A site first deployed before `ops/nginx/` existed keeps its headers inside the Nginx site file, so `--nginx` does not change
+them. The values are the same. To move it to the separate file, clean and deploy again as for a domain change.
+
+`--release` is still accepted but no longer needed: every deployment creates a release.
+
+The Angular preview needs one address per screen. `--angular` adds them only when it writes the Nginx site, so not on a
+site already in HTTPS: clean first, then deploy with `--angular --ssl`.
+
+### Remove or change the domain
+
+`ops/clean.sh` removes the Nginx site, its headers file, `/var/www/pecule` and the certificate named in the site
+configuration. It keeps a certificate that covers other names or that another site uses. It refuses to touch a
+configuration that does not serve `/var/www/pecule`, and restores the site if Nginx rejects the result. Other sites,
+Nicolabz Identity, the clone and the budgets are left alone.
+
+Running `deploy.sh` with another `--domain=` is not enough once HTTPS is set up, because it keeps the existing Nginx site.
+To change the domain:
+
+1. On every device, synchronize or export the budget: the new address starts with empty storage.
+2. Point the DNS record of the new domain to the server, and add its origin to `pecule` in Nicolabz Identity.
+3. On the server:
+
+   ```bash
+   bash ops/clean.sh
+   bash ops/deploy.sh --ssl --domain=new.example.org --email=you@example.org
+   bash ops/check.sh https://new.example.org
+   ```
+
+4. On every device, open the new address and get the budget back from Google Drive or from the export.
+
+The site is offline between the two commands. Let's Encrypt limits how many certificates one domain can get per week, so
+avoid repeating this for the same domain.

@@ -39,8 +39,37 @@ Open [http://localhost:8081](http://localhost:8081).
 
 ## Deployment
 
-The static site can be deployed with `ops/deploy.sh`. Eleventy remains the default. The Angular preview requires `--angular` and SPA routes. See the
-[deployment instructions](docs/USAGE.md#deployment) before running it.
+Pécule is a static site served by Nginx. Three scripts, run from a clone on the server, manage it:
+
+| Script | Role |
+| --- | --- |
+| `ops/deploy.sh` | Test, build and publish a release, and set up Nginx and HTTPS |
+| `ops/check.sh` | Check the online site, without changing anything |
+| `ops/clean.sh` | Remove Pécule from the server, and nothing else |
+
+```bash
+# First deployment
+bash ops/deploy.sh --ssl --email=you@example.org
+bash ops/check.sh
+
+# Update, after a git pull
+bash ops/deploy.sh
+
+# Return to the previous release
+bash ops/deploy.sh --rollback
+
+# See what cleaning would remove, then remove it
+bash ops/clean.sh --dry-run
+bash ops/clean.sh
+```
+
+Each deployment creates a new release, then switches to it at once: a failed build leaves the site unchanged. To move to
+another domain, clean, then deploy again with `--domain=`.
+
+Eleventy remains the default; `--angular` deploys the Angular preview instead.
+
+Read the [deployment instructions](docs/USAGE.md#deployment) for prerequisites and
+[domain changes](docs/USAGE.md#remove-or-change-the-domain) before you start.
 
 ## Documentation
 
