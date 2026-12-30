@@ -7,7 +7,6 @@
   --card-padding: 14px;
 }
 
-.save-state { font-size: 10px; }
 .welcome-row { align-items: center; margin: 4px 0 13px; gap: 14px; }
 .section-heading { margin: 4px 0 14px; }
 .section-heading h1 { margin-bottom: 4px; font-size: clamp(23px, 1.9vw, 29px); }

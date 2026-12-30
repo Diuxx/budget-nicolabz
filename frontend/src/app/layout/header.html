@@ -28,9 +28,9 @@
   }
 </nav>
 <div class="nz-header-actions">
-  <span id="saveIndicator" class="save-state" title="État du compte et de la sauvegarde">
-    <span class="save-dot" aria-hidden="true"></span>
-    <span id="connection-status" role="status" aria-live="polite">Vérification…</span>
+  <span id="saveIndicator" class="nz-status-indicator nz-status-persistent">
+    <span class="nz-status-dot" aria-hidden="true"></span>
+    <span class="nz-status-label" id="connection-status" role="status" aria-live="polite">Vérification…</span>
   </span>
   <button
     class="nz-button nz-button-secondary nz-theme-toggle"
@@ -51,7 +51,7 @@
   </button>
   <details class="nz-dropdown nz-profile-menu" id="profileMenu">
     <summary class="nz-profile-trigger" id="profileButton" aria-label="Menu utilisateur">
-      <wa-avatar id="profileAvatar" shape="circle" hidden label="Connexion en cours"></wa-avatar>
+      <span class="nz-avatar" id="profileAvatar" aria-hidden="true" hidden></span>
       <svg class="nz-icon" aria-hidden="true">
         <use href="./nicolabz/icons/icons.svg#user"></use>
       </svg>

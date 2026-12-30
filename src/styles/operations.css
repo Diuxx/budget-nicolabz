@@ -977,10 +977,10 @@ dialog.op {
 }
 .nz-app-shell .nz-top-nav .nz-nav-link.active {
   background: none;
-  color: var(--accent);
+  color: var(--color-nav-active-text);
 }
 .nz-app-shell .nz-top-nav .nz-nav-link.active::before {
-  background: var(--color-success-surface);
+  background: var(--color-nav-active);
 }
 .op .hero h1.balance-positive {
   color: white;

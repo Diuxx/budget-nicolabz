@@ -263,13 +263,11 @@
   font-weight: 600;
   font-size: 13px;
 }
-.preferences .settings details summary:after,
-.preferences details summary:after {
+.preferences details:not(.nz-accordion) summary:after {
   content: '＋';
   margin-left: auto;
 }
-.preferences .settings details[open] summary:after,
-.preferences details[open] summary:after {
+.preferences details[open]:not(.nz-accordion) summary:after {
   content: '−';
 }
 .preferences .settings details {

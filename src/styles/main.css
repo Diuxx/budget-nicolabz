@@ -27,8 +27,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 svg{flex-shrink:0}
 .brand-squirrel{display:contents}
 .brand-squirrel img{image-rendering:pixelated}
-.save-state{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;white-space:nowrap}
-.save-dot{background:#a7d6b9;height:7px;width:7px;border-radius:50%;box-shadow:0 0 0 3px #9bceb221}
 .icon-button,.mini-icon{border:1px solid var(--line);color:var(--text);display:grid;place-items:center;background:var(--color-surface-muted);transition:background .15s,border .15s}
 .icon-button{width:39px;height:39px;border-radius:50%}
 .icon-button:hover,.mini-icon:hover{background:var(--color-surface-muted);border-color:var(--color-accent)}
@@ -238,14 +236,12 @@ svg{flex-shrink:0}
 
 #profileMenu [hidden] { display: none; }
 #profileAvatar:not([hidden]) + .nz-icon { display: none; }
-#profileAvatar:not(:defined)::before { content: attr(initials); color: var(--color-text); }
 #profileMenu .nz-dropdown-panel {
   max-height: calc(100dvh - 80px);
   overflow-y: auto;
 }
 
 @media (max-width: 590px) {
-  .save-state { display: none; }
   /* Les six destinations de Pécule doivent rester accessibles sans balayage. */
   .nz-app-shell .nz-top-nav { --nz-mobile-nav-gap: 2px; }
   .nz-app-shell .nz-top-nav .nz-nav-link {

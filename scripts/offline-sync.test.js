@@ -1,12 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { createIdentityController } from '../src/scripts/ui/identity-controller.js';
 import { createEmptyBudget, createPeriod } from '../src/scripts/core/period-model.js';
 import { saveData } from '../src/scripts/core/storage.js';
 import { markIdentitySynced, getIdentitySyncInfo, synchronizeIdentity } from '../src/scripts/services/identity-sync.js';
 import * as operations from '../src/scripts/core/operations.js';
 import { createApplicationController } from '../src/scripts/ui/application-controller.js';
+
+/** The design system is a classic script: run it with the little of the page it needs at load. */
+function loadDesignSystem() {
+  const window = {};
+  const source = readFileSync(new URL('../src/nicolabz-design-system/components.js', import.meta.url), 'utf8');
+  runInNewContext(source, { window, document: { readyState: 'loading', addEventListener() {} } });
+  return window.nicolabzComponents;
+}
+const nicolabzComponents = loadDesignSystem();
 
 function installGlobals(t, globals) {
   for (const [key, value] of Object.entries(globals)) {
@@ -42,7 +53,7 @@ test('offline startup and edits make no Identity requests; reconnect verifies th
   const globals = {
     localStorage: memoryStorage(),
     navigator: { onLine: false },
-    window: new EventTarget(),
+    window: Object.assign(new EventTarget(), { nicolabzComponents }),
     location: { href: 'https://pecule.example.test/' },
     document: { querySelectorAll: () => [], querySelector: () => null, addEventListener: () => {} },
   };
@@ -112,8 +123,10 @@ async function setupDrive(t) {
   const clock = t.mock.timers;
   clock.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 });
   const indicator = { dataset: {} };
+  const status = { textContent: '' };
   const nodes = {
     '#saveIndicator': indicator,
+    '#connection-status': status,
     '#confirmation': { hidden: true },
     '#toast': { classList: { contains: () => false } },
     '#notifications': {},
@@ -121,7 +134,7 @@ async function setupDrive(t) {
   const globals = {
     localStorage: memoryStorage(),
     navigator: { onLine: true },
-    window: new EventTarget(),
+    window: Object.assign(new EventTarget(), { nicolabzComponents }),
     location: { href: 'https://pecule.example.test/' },
     document: { querySelectorAll: () => [], querySelector: key => nodes[key], addEventListener() {} },
   };
@@ -157,24 +170,25 @@ async function setupDrive(t) {
   });
   await identity.refreshSession();
   const edit = name => controller.mutate(() => { model.data.accounts[0].name = name; });
-  return { clock, api, identity, connection, edit, writes, messages, indicator, remote, model };
+  return { clock, api, identity, connection, edit, writes, messages, indicator, status, remote, model };
 }
 
 test('rapid edits persist immediately and restart the three-second Drive delay', async t => {
-  const { edit, clock, writes, messages, connection, indicator } = await setupDrive(t);
+  const { edit, clock, writes, messages, connection, indicator, status } = await setupDrive(t);
   edit('First');
   clock.tick(2500);
   edit('Last');
   assert.equal(operations.loadData().accounts[0].name, 'Last');
-  assert.equal(indicator.dataset.state, 'pending');
+  assert.equal(status.textContent, 'En attente');
   clock.tick(2999);
   assert.ok(!connection.busy);
   clock.tick(1);
-  assert.equal(indicator.dataset.state, 'syncing');
+  assert.equal(status.textContent, 'Sauvegarde en cours…');
   await waitFor(() => !connection.busy);
   assert.deepEqual(writes, ['Last']);
   assert.deepEqual(messages, []);
-  assert.equal(indicator.dataset.state, 'connected');
+  assert.equal(status.textContent, 'Synchronisé');
+  assert.equal(indicator.dataset.state, 'success');
 });
 
 test('continuous edits trigger an upload after at most 30 seconds', async t => {
@@ -190,7 +204,7 @@ test('continuous edits trigger an upload after at most 30 seconds', async t => {
 });
 
 test('a slow upload acknowledges only its snapshot and queues one follow-up write', async t => {
-  const { api, edit, clock, connection, writes, messages, indicator } = await setupDrive(t);
+  const { api, edit, clock, connection, writes, messages, indicator, status } = await setupDrive(t);
   let release;
   const upload = api.saveBudget;
   api.saveBudget = async (...args) => {
@@ -208,7 +222,7 @@ test('a slow upload acknowledges only its snapshot and queues one follow-up writ
   api.saveBudget = upload;
   release();
   await waitFor(() => !connection.busy);
-  assert.equal(indicator.dataset.state, 'pending');
+  assert.equal(status.textContent, 'En attente');
   assert.deepEqual(writes, ['Sending']);
   clock.tick(1);
   await waitFor(() => !connection.busy);
@@ -257,16 +271,18 @@ test('reset and changes from another tab still protect the local budget', async 
 });
 
 test('failed uploads keep the budget local and a manual retry clears the error', async t => {
-  const { api, identity, edit, clock, connection, writes, indicator } = await setupDrive(t);
+  const { api, identity, edit, clock, connection, writes, indicator, status } = await setupDrive(t);
   const upload = api.saveBudget;
   api.saveBudget = async () => { throw new Error('Drive unavailable'); };
   edit('Saved locally');
   clock.tick(3000);
   await waitFor(() => !connection.busy);
   assert.equal(operations.loadData().accounts[0].name, 'Saved locally');
+  assert.equal(status.textContent, 'Synchronisation à reprendre');
   assert.equal(indicator.dataset.state, 'error');
   api.saveBudget = upload;
   await identity.driveAction('auto');
-  assert.equal(indicator.dataset.state, 'connected');
+  assert.equal(status.textContent, 'Synchronisé');
+  assert.equal(indicator.dataset.state, 'success');
   assert.deepEqual(writes, ['Saved locally']);
 });

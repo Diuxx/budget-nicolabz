@@ -10,7 +10,7 @@
   flex-direction: column;
   color: var(--color-text);
   background: var(--color-background);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 /* The isolated shell also needs to outrank sticky siblings outside the app. */
@@ -64,7 +64,7 @@
   text-decoration: none;
   font-size: 20px;
   font-weight: 750;
-  letter-spacing: -.07em;
+  letter-spacing: -.02em;
   white-space: nowrap;
   justify-self: start;
 }
@@ -75,7 +75,7 @@
   flex: none;
   width: 34px;
   height: 34px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-accent);
   color: var(--color-accent-contrast);
   overflow: hidden;
@@ -88,13 +88,13 @@
   align-items: center;
   min-width: 0;
   max-width: 100%;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
+  gap: 2px;
+  padding: 5px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-nav);
   overflow-x: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .nz-nav-link {
@@ -102,23 +102,27 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  min-height: 34px;
-  padding-inline: var(--space-3);
-  border-radius: 999px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
+  min-height: 40px;
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-full);
+  color: var(--color-nav-text);
+  font-size: 15px;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
 
 .nz-top-nav .nz-nav-link > .nz-icon { display: none; }
 
-.nz-nav-link:hover { background: var(--color-surface-muted); color: var(--color-text); }
+.nz-nav-link:hover { background: color-mix(in srgb, var(--color-nav-text) 14%, transparent); }
 .nz-nav-link[aria-current="page"] {
-  background: var(--color-button);
-  color: var(--color-button-text);
-  font-weight: 700;
+  background: var(--color-nav-active);
+  color: var(--color-nav-active-text);
 }
+
+/* Optional icon-and-label navigation. */
+.nz-top-nav-icons .nz-nav-link { gap: 7px; }
+.nz-top-nav-icons .nz-nav-link > .nz-icon { display: block; }
 
 .nz-header-actions {
   display: flex;
@@ -129,7 +133,7 @@
   margin-inline-start: auto;
 }
 
-.nz-theme-toggle { border-radius: 999px; white-space: nowrap; }
+.nz-theme-toggle { white-space: nowrap; }
 .nz-theme-toggle [hidden] { display: none; }
 
 .nz-profile-trigger {
@@ -140,16 +144,16 @@
   width: var(--control-height);
   min-height: var(--control-height);
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: 50%;
-  background: var(--color-surface);
+  background: var(--color-soft);
   color: var(--color-text);
   cursor: pointer;
   list-style: none;
 }
 
 .nz-profile-trigger::-webkit-details-marker { display: none; }
-.nz-profile-trigger:hover { background: var(--color-surface-muted); }
+.nz-profile-trigger:hover { background: var(--color-bubble); }
 .nz-profile-trigger img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 
 .nz-profile-menu .nz-dropdown-panel {
@@ -159,9 +163,7 @@
   width: min(260px, calc(100vw - 2 * var(--nz-layout-gutter, 12px)));
   box-sizing: border-box;
   z-index: var(--z-dropdown, 20);
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+  margin: 0;
 }
 
 .nz-profile-heading {
@@ -179,7 +181,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: var(--control-height);
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -187,10 +189,10 @@
   text-decoration: none;
   text-align: start;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   cursor: pointer;
 }
-.nz-profile-menu .nz-dropdown-panel :is(a, button):hover { background: var(--color-surface-muted); }
+.nz-profile-menu .nz-dropdown-panel :is(a, button):hover { background: var(--color-soft); }
 
 .nz-status-indicator {
   display: inline-flex;
@@ -203,11 +205,30 @@
 .nz-status-indicator[data-state="success"] { color: var(--color-success); }
 .nz-status-indicator[data-state="error"] { color: var(--color-error); }
 
+/* Stays in the header on phones, where the plain indicator is hidden. A long label takes two lines there. */
+.nz-status-persistent { line-height: 1.25; }
+/* A word wider than the room left on a very narrow phone is cut instead of covering the next action. */
+.nz-status-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Initial of the account, covered by its picture once loaded. */
+.nz-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  font-weight: 700;
+}
+.nz-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
 .nz-header :is(a, button, summary):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
-.nz-top-nav .nz-nav-link:focus-visible { outline-offset: -2px; }
+.nz-top-nav .nz-nav-link:focus-visible { outline-color: var(--color-nav-active); outline-offset: -3px; }
+.nz-top-nav .nz-nav-link[aria-current="page"]:focus-visible { outline-color: var(--color-nav); }
 
 .nz-main { flex: 1; min-width: 0; padding-block: var(--space-2) var(--space-4); }
 
@@ -221,19 +242,17 @@
 }
 .nz-page-header h1 {
   margin: 0 0 var(--space-1);
-  font-size: clamp(23px, 1.9vw, 29px);
-  line-height: 1.2;
-  font-weight: 650;
-  letter-spacing: -.045em;
+  font-size: clamp(26px, 2.4vw, 32px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -.02em;
 }
-.nz-page-header p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
+.nz-page-header p { margin: 0; color: var(--color-text-secondary); font-size: 15px; }
 .nz-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 .nz-panel-compact {
   min-width: 0;
   padding: calc((var(--space-3) + var(--space-4)) / 2);
-  border-radius: 12px;
-  box-shadow: 0 15px 32px rgb(0 0 0 / 8%);
 }
 .nz-panel-header {
   display: flex;
@@ -242,7 +261,7 @@
   gap: var(--space-2);
   margin-block-end: var(--space-3);
 }
-.nz-panel-header h2 { margin: 0; font-size: 14px; font-weight: 650; flex: 1; }
+.nz-panel-header h2 { margin: 0; font-size: 18px; font-weight: 600; flex: 1; }
 .nz-panel-header > .nz-icon { color: var(--color-accent); }
 
 .nz-kpi-grid,
@@ -259,8 +278,8 @@
 .nz-collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .nz-settings-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, .8fr); }
 .nz-kpi-card { display: grid; gap: var(--space-2); align-content: start; }
-.nz-kpi-label, .nz-kpi-caption { color: var(--color-text-secondary); font-size: 12px; }
-.nz-kpi-value { font-size: clamp(20px, 2vw, 28px); font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nz-kpi-label, .nz-kpi-caption { color: var(--color-text-secondary); font-size: 13px; }
+.nz-kpi-value { font-size: clamp(20px, 2vw, 28px); font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .nz-view-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-3); margin-block-end: var(--space-3); }
 
 .nz-empty-state {
@@ -325,8 +344,6 @@
     padding-block: var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
     padding-left: calc(var(--nz-mobile-nav-gap) + env(safe-area-inset-left, 0px));
     padding-right: calc(var(--nz-mobile-nav-gap) + env(safe-area-inset-right, 0px));
-    border: 0;
-    border-block-start: 1px solid var(--color-border);
     border-radius: 0;
     gap: var(--nz-mobile-nav-gap);
     align-items: stretch;
@@ -339,15 +356,21 @@
     min-height: var(--control-touch-height);
     box-sizing: border-box;
     padding-inline: var(--space-1);
-    border-radius: var(--radius-sm);
-    font-size: 11px;
+    border-radius: var(--radius-md);
+    font-size: 12px;
   }
   .nz-app-shell .nz-top-nav .nz-nav-link > .nz-icon {
     display: block;
     flex: none;
   }
   .nz-header-actions { gap: var(--space-1); }
-  .nz-header-actions > .nz-status-indicator { display: none; }
+  .nz-header-actions > .nz-status-indicator:not(.nz-status-persistent) { display: none; }
+  /* Opt-in for an account status, the only sign on a phone that saving has stopped. It gives way first:
+     a long label wraps instead of pushing the actions to a second line. */
+  .nz-header:has(> .nz-header-actions > .nz-status-persistent) { flex-wrap: nowrap; }
+  .nz-header-actions:has(> .nz-status-persistent) { flex: 0 1 auto; min-width: 0; }
+  .nz-header-actions > .nz-status-persistent { flex: 0 1 auto; gap: 6px; min-width: 0; max-width: 124px; }
+  .nz-header-actions:has(> .nz-status-persistent) > :not(.nz-status-persistent) { flex: none; }
   .nz-kpi-grid, .nz-collection-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse) {
